@@ -1,0 +1,131 @@
+"""Run the whole app on the known-answer cases and score it.
+
+python eval/run_eval.py            run the cases that have no saved run, then score
+python eval/run_eval.py --score    score the saved runs only (no keys needed)
+
+Scoring, fixed before the first run:
+- trap caught: a chimney for one of the case's "catch" forks ran and is coal. Coal elsewhere does not count.
+- clean passed: every chimney finished and none is coal. Any coal is a false alarm.
+- a case that does not finish counts as a miss or is listed as unfinished; it stays in the denominator.
+A finished case is never run again, so there is no picking the best of several runs.
+"""
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))
+from santa import engine, forks as fk, sleigh  # noqa: E402
+from santa.llm import GeminiLLM  # noqa: E402
+
+RUNS, STORE = HERE / "runs", HERE / ".cache"
+TRIES = 3
+
+
+class CountingLLM(GeminiLLM):
+    """Remembers which models answered."""
+    used: set
+
+    @property
+    def last_used(self):
+        return None
+
+    @last_used.setter
+    def last_used(self, model):
+        if model:
+            self.used.add(model)
+
+
+def run(name, case):
+    path = HERE / "cases" / f"{name}.csv"
+    llm = CountingLLM()
+    llm.used = set()
+    for attempt in range(TRIES):  # a retry resumes: only unfinished steps run again
+        try:
+            planned = sleigh.plan(path, case["question"], llm=llm)
+            report = sleigh.ride(planned, path, llm=llm)
+            error = next((p["error"] for p in report["paths"] if p["status"] != "ok"), None)
+        except Exception as e:
+            planned, report, error = None, None, f"{type(e).__name__}: {e}"
+        if not error:
+            break
+        print(f"  try {attempt + 1}: {error[:200]}", flush=True)
+    if report is None:
+        return print("  not saved: run again later", flush=True)
+    sleigh.save(RUNS / f"{name}.json", {"date": f"{date.today()}", "models": sorted(llm.used), "options": planned["options"], **report})
+
+
+def grade(case, r):
+    paths = [p for p in r["paths"] if p["status"] == "ok"]
+    coal = [f"{p['fork']['kind']}:{p['fork']['column']}" for p in paths if fk.compare(r["baseline"]["result"], p["result"]) != "same"]
+    main = "none" if fk.verdict(r["baseline"]["result"]) == "unclear" else "effect"
+    finished = len(paths) == len(r["paths"])
+    good = any(c in case["catch"] for c in coal) if case["kind"] == "trap" else finished and not coal
+    return {"good": good, "coal": coal, "main_right": main == case["truth"], "main": main, "finished": finished,
+            "chimneys": len(r["paths"]), "found": any(f"{o['fork']['kind']}:{o['fork']['column']}" in case["catch"] for o in r["options"]),
+            "picked": any(f"{p['fork']['kind']}:{p['fork']['column']}" in case["catch"] for p in r["paths"])}
+
+
+def score(cases):
+    got = {n: (c, json.loads((RUNS / f"{n}.json").read_text("utf-8"))) for n, c in cases.items() if (RUNS / f"{n}.json").exists()}
+    marks = {n: grade(c, r) for n, (c, r) in got.items()}
+
+    def names(kind):
+        return [n for n in cases if cases[n]["kind"] == kind]
+
+    traps, clean = names("trap"), names("clean")
+    caught = sum(marks[n]["good"] for n in traps if n in marks)
+    alarms = sum(bool(marks[n]["coal"]) for n in clean if n in marks)
+    unfinished = [n for n in cases if n not in marks or not marks[n]["finished"]]
+    fooled = sum(not marks[n]["main_right"] for n in traps if n in marks)
+    chimneys = sum(marks[n]["chimneys"] for n in clean if n in marks)
+    coals = sum(len(marks[n]["coal"]) for n in clean if n in marks)
+    models = sorted({m for _, r in got.values() for m in r["models"]})
+    dates = sorted({r["date"] for _, r in got.values()})
+    out = [f"**Caught {caught} of {len(traps)} traps. {alarms} false alarms in {len(clean)} clean cases** "
+           f"({coals} of {chimneys} clean chimneys gave coal)."]
+    if unfinished:
+        out.append(f"\nUnfinished: {', '.join(unfinished)}.")
+    out.append(f"\nOn its own, the main chimney had the wrong answer in {fooled} of {len(traps)} traps.")
+    out += ["\n| Case | Type | Truth | Main answer | Coal | Result |", "|---|---|---|---|---|---|"]
+    for n, c in cases.items():
+        if n not in marks:
+            out.append(f"| {n} | {c['kind']} | {c['truth']} | | | not run |")
+            continue
+        m = marks[n]
+        if c["kind"] == "trap":
+            why = "" if m["good"] else " (fork never found)" if not m["found"] else " (fork not picked)" if not m["picked"] else " (no coal on that fork)"
+            result = "caught" if m["good"] else "**missed**" + why
+        else:
+            result = "passed" if m["good"] else "**false alarm**" if m["coal"] else "**unfinished**"
+        out.append(f"| {n} | {c['kind']} | {c['truth']} | {m['main']} | {', '.join(m['coal']) or 'none'} | {result} |")
+    body = "\n".join(out)
+    details = ["\n\n## Every chimney\n"]
+    for n, (c, r) in got.items():
+        details.append(f"\n### {n}\n\n{c['why']}\n\n*{c['question']}* Fork that should give coal: {', '.join(c['catch']) or 'none'}.\n")
+        details += ["| Chimney | Number | p | Rows | Answer |", "|---|---|---|---|---|"]
+        for label, x in [("Main", r["baseline"]["result"])] + [(p["fork"]["label"], p.get("result")) for p in r["paths"]]:
+            if x is None:
+                details.append(f"| {label} | | | | failed |")
+                continue
+            p = "no test" if x["p_value"] is None else "< 0.001" if x["p_value"] < 0.001 else f"{x['p_value']:.3f}"
+            details.append(f"| {label} | {x['metric_value']:.4g} | {p} | {x['n']} | {'' if label == 'Main' else fk.compare(r['baseline']['result'], x)} |")
+        skipped = [o["fork"]["label"] for o in r["options"] if not o["picked"]]
+        if skipped:
+            details.append(f"\nFound but not picked: {', '.join(skipped)}.")
+    head = f"# Naughty or Nice list: results\n\nRun {' and '.join(dates)}. Models that answered: {', '.join(models)}. `truth` and `main answer`: effect or none, at p < 0.05.\n\n"
+    (HERE / "results.md").write_text(head + body + "\n".join(details) + "\n", "utf-8", newline="\n")
+    print(body)
+
+
+if __name__ == "__main__":
+    engine.CACHE = sleigh.CACHE = STORE  # keep test rides out of the app's list
+    sleigh.STORES = (STORE,)
+    cases = json.loads((HERE / "cases.json").read_text("utf-8"))
+    if "--score" not in sys.argv:
+        for name, case in cases.items():
+            if not (RUNS / f"{name}.json").exists():
+                print(name, flush=True)
+                run(name, case)
+    score(cases)

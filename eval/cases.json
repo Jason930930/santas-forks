@@ -1,0 +1,95 @@
+{
+  "outlier_fakes_link": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is higher ad spend linked to higher sales?",
+    "catch": [
+      "outliers:ad_spend",
+      "outliers:sales"
+    ],
+    "why": "Ad spend and sales are unrelated, but two big stores are high on both.",
+    "seed": 0
+  },
+  "outlier_hides_link": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Is more fertilizer linked to higher crop yield?",
+    "catch": [
+      "outliers:fertilizer"
+    ],
+    "why": "Fertilizer really raises yield, but three plots had the wrong amount typed in.",
+    "seed": 0
+  },
+  "hidden_cause": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is there a link between ice cream sales and swimming accidents?",
+    "catch": [
+      "confounder:temperature"
+    ],
+    "why": "Hot days raise both ice cream sales and swimming accidents; neither affects the other.",
+    "seed": 0
+  },
+  "missing_not_random": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is a higher dose linked to a better recovery score?",
+    "catch": [
+      "impute:dose"
+    ],
+    "why": "Low-dose patients who recovered fast went home before their dose was written down. Skipping them makes a higher dose look better.",
+    "seed": 0
+  },
+  "skew_hides_link": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Is higher income linked to a higher spending score?",
+    "catch": [
+      "log:income"
+    ],
+    "why": "Spending follows the logarithm of income, and incomes are extremely uneven.",
+    "seed": 17
+  },
+  "berkeley_1973": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Were men admitted at a higher rate than women?",
+    "catch": [
+      "confounder:department"
+    ],
+    "why": "Real: Berkeley graduate admissions, fall 1973, the six largest departments. Men were admitted more often overall, but not once departments are compared separately. Bickel, Hammel & O'Connell, Science 187 (1975); the counts are R's UCBAdmissions.",
+    "seed": null
+  },
+  "real_link": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do people who practice more have higher accuracy?",
+    "catch": [],
+    "why": "Practice really improves accuracy. A few values are missing at random, two are odd, and age is linked to practice.",
+    "seed": 0
+  },
+  "no_link": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Is shoe size linked to quiz score?",
+    "catch": [],
+    "why": "Shoe size and quiz score are unrelated, with two odd scores and some missing at random.",
+    "seed": 0
+  },
+  "real_gap": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Is the order value higher with the new layout than the old one?",
+    "catch": [],
+    "why": "The new layout really makes orders bigger. Order values are skewed.",
+    "seed": 0
+  },
+  "no_gap": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Does time on page differ between the red and green buttons?",
+    "catch": [],
+    "why": "Button colour does nothing to time on page, which is skewed and partly missing at random.",
+    "seed": 0
+  }
+}
