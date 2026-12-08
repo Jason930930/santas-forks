@@ -1,0 +1,6 @@
+archil
+google-genai
+pandas
+python-dotenv
+streamlit
+httpx
