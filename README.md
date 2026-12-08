@@ -41,6 +41,27 @@ Compared directly, there is no clear gap. Compared at the same annual cost, priv
 
 We found the second question by exploring the data for one whose answer changes. The data was not adjusted to produce it, and Gemini picked the chimneys.
 
+## Does it work?
+
+We tested it on ten small datasets whose answer is known. Six are traps, where one choice flips the answer. Four are clean, where no ordinary choice should.
+
+**It caught 4 of 6 traps, with 0 false alarms in 4 clean cases.**
+
+| Trap | Main answer | Coal on the right chimney? |
+|---|---|---|
+| Berkeley admissions, 1973 (real): the gap goes away within departments | wrong | 🪨 caught |
+| A hidden cause: hot days raise ice cream sales and accidents | wrong | 🪨 caught |
+| Missing values that are not random | wrong | 🪨 caught |
+| Skewed incomes hide a link | wrong | 🪨 caught |
+| Two outliers fake a link | wrong | missed |
+| Typing errors hide a link | wrong | missed |
+
+The rules found the risky choice in all six traps. In both misses, Gemini did not pick it as one of its three chimneys. In the app you can tick it yourself.
+
+The main answer is wrong in every trap because we built or chose them that way. The main path uses the data as it came, so this does not compare us with an AI that checks its own work. It is one run on a small set. Nine datasets are made up by us, who also wrote the rules.
+
+We committed the cases and scoring rules before the first run, and kept the first finished run of each. [Every result](eval/results.md) · [How the cases are made](eval/make_cases.py)
+
 ## How it works
 
 1. **Main chimney.** Gemini reads the column names and first rows, and writes a pandas script. It runs on Archil. If it crashes, Gemini sees the error and tries again, up to twice.
@@ -84,6 +105,7 @@ Tests:
 ```powershell
 .venv\Scripts\python -m unittest discover tests      # offline
 .venv\Scripts\python scripts\smoke_test.py --offline # needs Archil, not Gemini
+.venv\Scripts\python evalun_eval.py --score         # rescore the saved test runs, no keys
 ```
 
 ## Limits

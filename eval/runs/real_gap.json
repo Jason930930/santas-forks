@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-08",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "order_value",
+        "label": "Drop order_value outliers",
+        "why": "8 rows outside -47.08 to 121.3",
+        "prep": "df = df[df['order_value'].isna() | df['order_value'].between(-47.08125, 121.30874999999999)]"
+      },
+      "reason": "8 rows outside -47.08 to 121.3",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "device",
+        "label": "Control for device",
+        "why": "device has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "device has 2 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "country",
+        "label": "Control for country",
+        "why": "country has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "country has 3 groups and may affect the answer",
+      "picked": true
+    }
+  ],
+  "run_id": "20261208-232159-1a5e42",
+  "question": "Is the order value higher with the new layout than the old one?",
+  "checkpoint": "cp-20261208-232159-1a5e42",
+  "baseline": {
+    "run_id": "20261208-232159-1a5e42",
+    "question": "Is the order value higher with the new layout than the old one?",
+    "csv_key": "data/4e72ec9b0f29c8a4.csv",
+    "result": {
+      "metric_name": "difference in mean order value",
+      "metric_value": 37.1379292929293,
+      "p_value": 4.608703075724639e-07,
+      "n": 120,
+      "assumptions": [
+        "Used two-sample independent t-test for comparing layout means",
+        "Skipped rows with missing values in required columns"
+      ],
+      "conclusion": "The difference in mean order value between the new and old layouts is a positive 37.14, and this correlation is statistically significant at 0.05."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Define columns of interest based on the question\nvalue_col = \"order_value\"\nlayout_col = \"layout\"\n\n# Assumptions list\nassumptions = [\n    \"Used two-sample independent t-test for comparing layout means\",\n    \"Skipped rows with missing values in required columns\"\n]\n\n# Drop rows missing required values\nsubset_df = df[[layout_col, value_col]].dropna()\nn = int(len(subset_df))\n\n# Extract values for old and new layouts\nold_values = subset_df[subset_df[layout_col] == \"old\"][value_col].astype(float)\nnew_values = subset_df[subset_df[layout_col] == \"new\"][value_col].astype(float)\n\n# Compute metric: difference in means (new - old) so that positive means higher with new layout\nmean_old = old_values.mean()\nmean_new = new_values.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform independent t-test (Welch's t-test by default in scipy)\nt_stat, p_value = stats.ttest_ind(new_values, old_values, equal_var=False)\np_value = float(p_value)\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"difference in mean order value\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.boxplot([old_values, new_values], labels=[\"Old Layout\", \"New Layout\"])\nplt.ylabel(\"Order Value\")\nplt.title(\"Order Value by Layout\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261208-232159-1a5e42/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-232159-1a5e42/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "order_value",
+        "label": "Drop order_value outliers",
+        "why": "8 rows outside -47.08 to 121.3",
+        "prep": "df = df[df['order_value'].isna() | df['order_value'].between(-47.08125, 121.30874999999999)]"
+      },
+      "reason": "8 rows outside -47.08 to 121.3",
+      "branch": "20261208-232159-1a5e42-outliers1",
+      "branch_disk": "dsk-000000000027edd2",
+      "status": "ok",
+      "result": {
+        "metric_name": "difference in mean order value",
+        "metric_value": 22.084789196310933,
+        "p_value": 2.6642862546053082e-05,
+        "n": 112,
+        "assumptions": [
+          "Used two-sample independent t-test for comparing layout means",
+          "Skipped rows with missing values in required columns"
+        ],
+        "conclusion": "The difference in mean order value is 22.08 higher with the new layout than the old one, and this is statistically significant at 0.05."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Define columns of interest based on the question\nvalue_col = \"order_value\"\nlayout_col = \"layout\"\n\n# Assumptions list\nassumptions = [\n    \"Used two-sample independent t-test for comparing layout means\",\n    \"Skipped rows with missing values in required columns\"\n]\n\n# Drop rows missing required values\nsubset_df = df[[layout_col, value_col]].dropna()\nn = int(len(subset_df))\n\n# Extract values for old and new layouts\nold_values = subset_df[subset_df[layout_col] == \"old\"][value_col].astype(float)\nnew_values = subset_df[subset_df[layout_col] == \"new\"][value_col].astype(float)\n\n# Compute metric: difference in means (new - old) so that positive means higher with new layout\nmean_old = old_values.mean()\nmean_new = new_values.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform independent t-test (Welch's t-test by default in scipy)\nt_stat, p_value = stats.ttest_ind(new_values, old_values, equal_var=False)\np_value = float(p_value)\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"difference in mean order value\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.boxplot([old_values, new_values], labels=[\"Old Layout\", \"New Layout\"])\nplt.ylabel(\"Order Value\")\nplt.title(\"Order Value by Layout\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232223-1/prep.py",
+        "chimney/20261208-232223-1/input.csv",
+        "chimney/20261208-232223-1/script.py",
+        "chimney/20261208-232223-1/result.json",
+        "chimney/20261208-232223-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "device",
+        "label": "Control for device",
+        "why": "device has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "device has 2 groups and may affect the answer",
+      "branch": "20261208-232159-1a5e42-confounder1",
+      "branch_disk": "dsk-000000000027ed4f",
+      "status": "ok",
+      "result": {
+        "metric_name": "adjusted difference in order value",
+        "metric_value": 38.10759640905543,
+        "p_value": 2.8455060974152957e-08,
+        "n": 120,
+        "assumptions": [
+          "Controlled for device using dummy variables in linear regression",
+          "Skipped rows with missing values in required columns"
+        ],
+        "conclusion": "The adjusted difference in order value is 38.11, which is a positive higher value with the new layout than the old one, but causation cannot be claimed from this correlation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Define columns of interest based on the question and control\nvalue_col = \"order_value\"\nlayout_col = \"layout\"\ncontrol_col = \"device\"\n\n# Assumptions list\nassumptions = [\n    \"Controlled for device using dummy variables in linear regression\",\n    \"Skipped rows with missing values in required columns\"\n]\n\n# Drop rows missing required values across layout, value, and device\nsubset_df = df[[layout_col, value_col, control_col]].dropna()\nn = int(len(subset_df))\n\n# Convert layout to binary indicator (1 for new, 0 for old)\nlayout_binary = (subset_df[layout_col] == \"new\").astype(int)\n\n# Create dummy variables for the device control variable (drop_first=True to avoid collinearity)\ndevice_dummies = pd.get_dummies(subset_df[control_col], prefix=\"device\", drop_first=True).astype(int)\n\n# Build design matrix X and response vector y\nX = pd.DataFrame({\"layout_new\": layout_binary})\nfor col in device_dummies.columns:\n    X[col] = device_dummies[col]\nX = sm_X = sm_add_constant = pd.concat([pd.Series(1.0, index=X.index, name=\"const\"), X], axis=1)\n\ny = subset_df[value_col].astype(float)\n\n# Fit ordinary least squares regression: y = beta_0 + beta_1 * layout_new + beta_2 * device_...\n# Using numpy least squares: beta = (X^T X)^(-1) X^T y\nX_mat = X.to_numpy(dtype=float)\ny_mat = y.to_numpy(dtype=float)\n\nbeta, residuals, rank, s = np.linalg.lstsq(X_mat, y_mat, rcond=None)\n\n# The coefficient for layout_new is the second element (index 1)\nmetric_value = float(beta[1])\n\n# Calculate p-value for the layout coefficient using OLS standard errors\n# Degrees of freedom: n - number of parameters in X\nnum_params = X_mat.shape[1]\ndof = n - num_params\n\nif dof > 0 and residuals.size > 0:\n    residual_variance = residuals[0] / dof\n    # Covariance matrix of coefficients: var * (X^T X)^(-1)\n    inv_xt_xt = np.linalg.inv(X_mat.T @ X_mat)\n    se_beta = np.sqrt(np.diag(residual_variance * inv_xt_xt))\n    \n    # t-statistic for layout coefficient\n    t_stat = beta[1] / se_beta[1]\n    p_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df=dof)))\nelse:\n    p_value = None\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"adjusted difference in order value\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart (adjusted values or grouped boxplot controlling for device)\nplt.figure(figsize=(6, 4))\n# Plot order values grouped by layout and device\ndevices = subset_df[control_col].unique()\nx_positions = []\nlabels = []\ndata_to_plot = []\n\npos = 1\nfor dev in sorted(devices):\n    old_vals = subset_df[(subset_df[layout_col] == \"old\") & (subset_df[control_col] == dev)][value_col].astype(float)\n    new_vals = subset_df[(subset_df[layout_col] == \"new\") & (subset_df[control_col] == dev)][value_col].astype(float)\n    data_to_plot.extend([old_vals, new_vals])\n    x_positions.extend([pos, pos + 1])\n    labels.extend([f\"Old ({dev})\", f\"New ({dev})\"])\n    pos += 3\n\nplt.boxplot(data_to_plot, positions=x_positions, labels=labels, widths=0.8)\nplt.ylabel(\"Order Value\")\nplt.title(\"Order Value by Layout (Controlled for Device)\")\nplt.xticks(rotation=25, ha=\"right\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232227-1/script.py",
+        "chimney/20261208-232227-1/result.json",
+        "chimney/20261208-232227-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "country",
+        "label": "Control for country",
+        "why": "country has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "country has 3 groups and may affect the answer",
+      "branch": "20261208-232159-1a5e42-confounder2",
+      "branch_disk": "dsk-000000000027ed50",
+      "status": "ok",
+      "result": {
+        "metric_name": "adjusted difference in mean order value",
+        "metric_value": 36.01078399106255,
+        "p_value": 8.460173783753078e-08,
+        "n": 120,
+        "assumptions": [
+          "Used ordinary least squares regression controlling for country",
+          "Skipped rows with missing values in required columns"
+        ],
+        "conclusion": "The adjusted difference in mean order value is 36.01, which is a positive difference indicating that the order value is higher with the new layout than the old one."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Define columns of interest based on the question\nvalue_col = \"order_value\"\nlayout_col = \"layout\"\ncontrol_col = \"country\"\n\n# Assumptions list\nassumptions = [\n    \"Used ordinary least squares regression controlling for country\",\n    \"Skipped rows with missing values in required columns\"\n]\n\n# Drop rows missing required values\nsubset_df = df[[layout_col, value_col, control_col]].dropna()\nn = int(len(subset_df))\n\n# Prepare design matrix including layout (dummy) and country (dummies)\n# layout: 'new' vs 'old' (reference category: 'old')\nsubset_df['layout_new'] = (subset_df[layout_col] == 'new').astype(int)\n\n# Create dummy variables for country (drop_first=True to avoid collinearity)\ncountry_dummies = pd.get_dummies(subset_df[control_col], prefix='country', drop_first=True, dtype=int)\n\n# Combine into X matrix with intercept\nX = pd.concat([pd.Series(1, index=subset_df.index, name='intercept'), subset_df['layout_new'], country_dummies], axis=1)\ny = subset_df[value_col].astype(float)\n\n# Fit OLS regression: y = X * beta\n# beta = (X^T X)^(-1) X^T y\nX_mat = X.to_numpy()\ny_mat = y.to_numpy()\n\nbeta, residuals, rank, s = np.linalg.lstsq(X_mat, y_mat, rcond=None)\n\n# The coefficient for layout_new is our metric_value (difference controlling for country)\n# layout_new is the second column in X (index 1)\nmetric_value = float(beta[1])\n\n# Calculate p-value for the layout coefficient using t-distribution\n# Degrees of freedom: n - number of parameters\np_params = X_mat.shape[1]\ndof = n - p_params\n\n# Standard errors of coefficients\ny_pred = X_mat @ beta\nrss = np.sum((y_mat - y_pred) ** 2)\nresidual_variance = rss / dof\ncov_matrix = residual_variance * np.linalg.inv(X_mat.T @ X_mat)\nstd_errors = np.sqrt(np.diagonal(cov_matrix))\n\nt_stat = beta[1] / std_errors[1]\np_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df=dof)))\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"adjusted difference in mean order value\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\n# Plot mean order value by layout and country\nmean_vals = subset_df.groupby([control_col, layout_col])[value_col].mean().unstack()\nmean_vals.plot(kind='bar', ax=plt.gca())\nplt.ylabel(\"Mean Order Value\")\nplt.xlabel(\"Country\")\nplt.title(\"Mean Order Value by Layout and Country\")\nplt.xticks(rotation=0)\nplt.legend(title=\"Layout\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232231-1/script.py",
+        "chimney/20261208-232231-1/result.json",
+        "chimney/20261208-232231-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}

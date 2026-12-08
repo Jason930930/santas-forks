@@ -1,0 +1,207 @@
+{
+  "date": "2026-12-08",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "practice_hours",
+        "label": "Drop practice_hours outliers",
+        "why": "3 rows outside -3.014 to 43.66",
+        "prep": "df = df[df['practice_hours'].isna() | df['practice_hours'].between(-3.013749999999998, 43.65625)]"
+      },
+      "reason": "Extreme practice hours values can skew the overall correlation results.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "accuracy",
+        "label": "Drop accuracy outliers",
+        "why": "3 rows outside 32.19 to 92",
+        "prep": "df = df[df['accuracy'].isna() | df['accuracy'].between(32.191250000000025, 92.00124999999997)]"
+      },
+      "reason": "3 rows outside 32.19 to 92",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "accuracy",
+        "label": "Fill in missing accuracy",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['accuracy'] = df['accuracy'].fillna(df['accuracy'].median())"
+      },
+      "reason": "Missing accuracy data in eight percent of rows might bias results.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "age",
+        "label": "Control for age",
+        "why": "age moves with practice_hours (rank correlation +0.52)",
+        "prep": ""
+      },
+      "reason": "Age correlates with practice hours and could confound the accuracy relationship.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "team",
+        "label": "Control for team",
+        "why": "team has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "team has 3 groups and may affect the answer",
+      "picked": false
+    }
+  ],
+  "run_id": "20261208-231911-d6b1ba",
+  "question": "Do people who practice more have higher accuracy?",
+  "checkpoint": "cp-20261208-231911-d6b1ba",
+  "baseline": {
+    "run_id": "20261208-231911-d6b1ba",
+    "question": "Do people who practice more have higher accuracy?",
+    "csv_key": "data/e18f354cb24e617b.csv",
+    "result": {
+      "metric_name": "practice and accuracy correlation",
+      "metric_value": 0.5220441122710154,
+      "p_value": 1.840414719223348e-06,
+      "n": 74,
+      "assumptions": [
+        "Skipped rows with missing practice_hours or accuracy values",
+        "Used Pearson correlation coefficient to measure relationship"
+      ],
+      "conclusion": "Based on 74 rows, there is a statistically significant positive correlation of 0.522 between practice and accuracy, meaning people who practice more tend to have higher accuracy."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest for \"Do people who practice more have higher accuracy?\"\nx_col = \"practice_hours\"\ny_col = \"accuracy\"\n\n# Drop rows missing either practice_hours or accuracy\nsub_df = df.dropna(subset=[x_col, y_col]).copy()\nn = int(len(sub_df))\n\nx = sub_df[x_col].astype(float)\ny = sub_df[y_col].astype(float)\n\n# Compute Pearson correlation and p-value\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    metric_value = float(corr)\n    p_val_float = float(p_value)\nelse:\n    metric_value = 0.0\n    p_val_float = None\n\n# Prepare JSON results\nmetric_name = \"practice and accuracy correlation\"\nassumptions = [\n    \"Skipped rows with missing practice_hours or accuracy values\",\n    \"Used Pearson correlation coefficient to measure relationship\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x, y, alpha=0.7, edgecolors='k', color='tab:blue')\nax.set_xlabel(\"Practice Hours\")\nax.set_ylabel(\"Accuracy\")\nax.set_title(\"Practice Hours vs Accuracy\")\nax.grid(True, linestyle='--', alpha=0.5)\n\n# Add trend line if enough points\nif n > 2:\n    m, b = np.polyfit(x, y, 1)\n    x_line = np.linspace(x.min(), x.max(), 100)\n    ax.plot(x_line, m * x_line + b, color='tab:red', label=f'Trend (r={metric_value:.2f})')\n    ax.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261208-231911-d6b1ba/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-231911-d6b1ba/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "practice_hours",
+        "label": "Drop practice_hours outliers",
+        "why": "3 rows outside -3.014 to 43.66",
+        "prep": "df = df[df['practice_hours'].isna() | df['practice_hours'].between(-3.013749999999998, 43.65625)]"
+      },
+      "reason": "Extreme practice hours values can skew the overall correlation results.",
+      "branch": "20261208-231911-d6b1ba-outliers1",
+      "branch_disk": "dsk-000000000027ed37",
+      "status": "ok",
+      "result": {
+        "metric_name": "practice and accuracy correlation",
+        "metric_value": 0.5853014748384568,
+        "p_value": 8.282073557598978e-08,
+        "n": 71,
+        "assumptions": [
+          "Skipped rows with missing practice_hours or accuracy values",
+          "Used Pearson correlation coefficient to measure relationship"
+        ],
+        "conclusion": "There is a positive correlation of 0.5853 between practice and accuracy, but this does not mean practice causes higher accuracy. This finding is statistically significant with p < 0.001 based on 71 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest for \"Do people who practice more have higher accuracy?\"\nx_col = \"practice_hours\"\ny_col = \"accuracy\"\n\n# Drop rows missing either practice_hours or accuracy\nsub_df = df.dropna(subset=[x_col, y_col]).copy()\nn = int(len(sub_df))\n\nx = sub_df[x_col].astype(float)\ny = sub_df[y_col].astype(float)\n\n# Compute Pearson correlation and p-value\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    metric_value = float(corr)\n    p_val_float = float(p_value)\nelse:\n    metric_value = 0.0\n    p_val_float = None\n\n# Prepare JSON results\nmetric_name = \"practice and accuracy correlation\"\nassumptions = [\n    \"Skipped rows with missing practice_hours or accuracy values\",\n    \"Used Pearson correlation coefficient to measure relationship\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x, y, alpha=0.7, edgecolors='k', color='tab:blue')\nax.set_xlabel(\"Practice Hours\")\nax.set_ylabel(\"Accuracy\")\nax.set_title(\"Practice Hours vs Accuracy\")\nax.grid(True, linestyle='--', alpha=0.5)\n\n# Add trend line if enough points\nif n > 2:\n    m, b = np.polyfit(x, y, 1)\n    x_line = np.linspace(x.min(), x.max(), 100)\n    ax.plot(x_line, m * x_line + b, color='tab:red', label=f'Trend (r={metric_value:.2f})')\n    ax.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231939-1/prep.py",
+        "chimney/20261208-231939-1/input.csv",
+        "chimney/20261208-231939-1/script.py",
+        "chimney/20261208-231939-1/result.json",
+        "chimney/20261208-231939-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "accuracy",
+        "label": "Fill in missing accuracy",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['accuracy'] = df['accuracy'].fillna(df['accuracy'].median())"
+      },
+      "reason": "Missing accuracy data in eight percent of rows might bias results.",
+      "branch": "20261208-231911-d6b1ba-impute1",
+      "branch_disk": "dsk-000000000027ecf3",
+      "status": "ok",
+      "result": {
+        "metric_name": "practice and accuracy correlation",
+        "metric_value": 0.5084882864495945,
+        "p_value": 1.468177838700631e-06,
+        "n": 80,
+        "assumptions": [
+          "Skipped rows with missing practice_hours or accuracy values",
+          "Used Pearson correlation coefficient to measure relationship"
+        ],
+        "conclusion": "Based on the 80 rows used, there is a positive correlation of 0.5085 between practice and accuracy, which is statistically significant with a p-value of less than 0.001, though this correlation does not prove causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest for \"Do people who practice more have higher accuracy?\"\nx_col = \"practice_hours\"\ny_col = \"accuracy\"\n\n# Drop rows missing either practice_hours or accuracy\nsub_df = df.dropna(subset=[x_col, y_col]).copy()\nn = int(len(sub_df))\n\nx = sub_df[x_col].astype(float)\ny = sub_df[y_col].astype(float)\n\n# Compute Pearson correlation and p-value\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    metric_value = float(corr)\n    p_val_float = float(p_value)\nelse:\n    metric_value = 0.0\n    p_val_float = None\n\n# Prepare JSON results\nmetric_name = \"practice and accuracy correlation\"\nassumptions = [\n    \"Skipped rows with missing practice_hours or accuracy values\",\n    \"Used Pearson correlation coefficient to measure relationship\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x, y, alpha=0.7, edgecolors='k', color='tab:blue')\nax.set_xlabel(\"Practice Hours\")\nax.set_ylabel(\"Accuracy\")\nax.set_title(\"Practice Hours vs Accuracy\")\nax.grid(True, linestyle='--', alpha=0.5)\n\n# Add trend line if enough points\nif n > 2:\n    m, b = np.polyfit(x, y, 1)\n    x_line = np.linspace(x.min(), x.max(), 100)\n    ax.plot(x_line, m * x_line + b, color='tab:red', label=f'Trend (r={metric_value:.2f})')\n    ax.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231939-1/prep.py",
+        "chimney/20261208-231939-1/input.csv",
+        "chimney/20261208-231939-1/script.py",
+        "chimney/20261208-231939-1/result.json",
+        "chimney/20261208-231939-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "age",
+        "label": "Control for age",
+        "why": "age moves with practice_hours (rank correlation +0.52)",
+        "prep": ""
+      },
+      "reason": "Age correlates with practice hours and could confound the accuracy relationship.",
+      "branch": "20261208-231911-d6b1ba-confounder1",
+      "branch_disk": "dsk-000000000027ec91",
+      "status": "ok",
+      "result": {
+        "metric_name": "practice and accuracy partial correlation",
+        "metric_value": 0.45525218849993065,
+        "p_value": 5.192498399653189e-05,
+        "n": 74,
+        "assumptions": [
+          "Skipped rows with missing practice_hours, accuracy, or age values",
+          "Used partial correlation coefficient controlling for age"
+        ],
+        "conclusion": "People who practice more have a positive partial correlation in accuracy of 0.4553, which is statistically significant, but this correlation does not prove causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest\nx_col = \"practice_hours\"\ny_col = \"accuracy\"\ncontrol_col = \"age\"\n\n# Drop rows missing any of the required columns\nsub_df = df.dropna(subset=[x_col, y_col, control_col]).copy()\nn = int(len(sub_df))\n\nx = sub_df[x_col].astype(float)\ny = sub_df[y_col].astype(float)\nz = sub_df[control_col].astype(float)\n\n# Compute partial correlation controlling for age\n# Using OLS residuals method\nif n > 3:\n    # Regress x on z\n    slope_xz, intercept_xz, _, _, _ = stats.linregress(z, x)\n    res_x = x - (slope_xz * z + intercept_xz)\n    \n    # Regress y on z\n    slope_yz, intercept_yz, _, _, _ = stats.linregress(z, y)\n    res_y = y - (slope_yz * z + intercept_yz)\n    \n    # Pearson correlation of residuals is the partial correlation\n    corr, _ = stats.pearsonr(res_x, res_y)\n    metric_value = float(corr)\n    \n    # Degrees of freedom for partial correlation with 1 control variable: n - 2 - k (k=1) => n - 3\n    df_val = n - 3\n    if df_val > 0:\n        t_stat = metric_value * np.sqrt(df_val / (1.0 - metric_value**2)) if abs(metric_value) < 1.0 else np.inf\n        p_value = 2.0 * (1.0 - stats.t.cdf(abs(t_stat), df_val))\n        p_val_float = float(p_value)\n    else:\n        p_val_float = None\nelse:\n    metric_value = 0.0\n    p_val_float = None\n\n# Prepare JSON results\nmetric_name = \"practice and accuracy partial correlation\"\nassumptions = [\n    \"Skipped rows with missing practice_hours, accuracy, or age values\",\n    \"Used partial correlation coefficient controlling for age\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\n# Plot residuals to visualize the partial relationship or raw scatter with age annotation\nsc = ax.scatter(x, y, c=z, cmap='viridis', alpha=0.8, edgecolors='k')\ncbar = plt.colorbar(sc, ax=ax)\ncbar.set_label('Age')\nax.set_xlabel(\"Practice Hours\")\nax.set_ylabel(\"Accuracy\")\nax.set_title(\"Practice Hours vs Accuracy (Colored by Age)\")\nax.grid(True, linestyle='--', alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231943-1/script.py",
+        "chimney/20261208-231943-1/result.json",
+        "chimney/20261208-231943-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}

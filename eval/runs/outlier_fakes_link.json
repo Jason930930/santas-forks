@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-08",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "ad_spend",
+        "label": "Drop ad_spend outliers",
+        "why": "3 rows outside 27.57 to 70.57",
+        "prep": "df = df[df['ad_spend'].isna() | df['ad_spend'].between(27.567500000000013, 70.56749999999998)]"
+      },
+      "reason": "3 rows outside 27.57 to 70.57",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "sales",
+        "label": "Drop sales outliers",
+        "why": "2 rows outside 104.2 to 321.2",
+        "prep": "df = df[df['sales'].isna() | df['sales'].between(104.16500000000002, 321.185)]"
+      },
+      "reason": "2 rows outside 104.2 to 321.2",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "region",
+        "label": "Control for region",
+        "why": "region has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Region differences might create a misleading relationship between ad spend and sales.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "store_type",
+        "label": "Control for store_type",
+        "why": "store_type has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Store type variations could confound the overall correlation between ad spend and sales.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "ad_spend",
+        "label": "Log of ad_spend",
+        "why": "A few values are far larger than the rest (skew 3.5)",
+        "prep": "df['ad_spend'] = np.log(df['ad_spend'])"
+      },
+      "reason": "Skewed ad spend data can disproportionately drive the regression results and conclusions.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log2",
+        "kind": "log",
+        "column": "sales",
+        "label": "Log of sales",
+        "why": "A few values are far larger than the rest (skew 3.2)",
+        "prep": "df['sales'] = np.log(df['sales'])"
+      },
+      "reason": "A few values are far larger than the rest (skew 3.2)",
+      "picked": false
+    }
+  ],
+  "run_id": "20261208-231430-8f5f48",
+  "question": "Is higher ad spend linked to higher sales?",
+  "checkpoint": "cp-20261208-231430-8f5f48",
+  "baseline": {
+    "run_id": "20261208-231430-8f5f48",
+    "question": "Is higher ad spend linked to higher sales?",
+    "csv_key": "data/8376d07aa9553ac6.csv",
+    "result": {
+      "metric_name": "Ad spend and sales correlation",
+      "metric_value": 0.850474513911659,
+      "p_value": 3.744853941164944e-12,
+      "n": 40,
+      "assumptions": [
+        "Used complete cases for ad_spend and sales.",
+        "Assumed linear relationship and normal distribution for Pearson correlation test."
+      ],
+      "conclusion": "Higher ad spend is correlated with higher sales with a correlation coefficient of 0.8505, which is a positive relationship and statistically significant. This correlation does not imply causation."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve paths from environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed for the question: \"ad_spend\" and \"sales\"\ncols_needed = [\"ad_spend\", \"sales\"]\n\n# Count initial rows\ninitial_row_count = len(df)\n\n# Drop rows missing values in the needed columns\ndf_clean = df.dropna(subset=cols_needed).copy()\nn_used = int(len(df_clean))\n\n# Assumptions made\nassumptions = [\n    \"Used complete cases for ad_spend and sales.\",\n    \"Assumed linear relationship and normal distribution for Pearson correlation test.\"\n]\n\n# Calculate metric (Pearson correlation coefficient and p-value)\nx = df_clean[\"ad_spend\"]\ny = df_clean[\"sales\"]\n\nif n_used > 2:\n    corr, p_val = stats.pearsonr(x, y)\n    metric_value = float(corr)\n    p_value = float(p_val)\nelse:\n    metric_value = 0.0\n    p_value = None\n\nmetric_name = \"Ad spend and sales correlation\"\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(8, 6))\nplt.scatter(x, y, color=\"blue\", alpha=0.7, edgecolors=\"k\")\nplt.title(\"Ad Spend vs Sales\", fontsize=14)\nplt.xlabel(\"Ad Spend\", fontsize=12)\nplt.ylabel(\"Sales\", fontsize=12)\nplt.grid(True, linestyle=\"--\", alpha=0.6)\n\n# Add trendline if possible\nif n_used > 1:\n    m, b = stats.linregress(x, y)[:2]\n    plt.plot(x, m*x + b, color=\"red\", label=f\"Fit: y={m:.2f}x+{b:.2f}\")\n    plt.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+    "chart_key": "runs/20261208-231430-8f5f48/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-231430-8f5f48/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "region",
+        "label": "Control for region",
+        "why": "region has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Region differences might create a misleading relationship between ad spend and sales.",
+      "branch": "20261208-231430-8f5f48-confounder1",
+      "branch_disk": "dsk-000000000027ecc9",
+      "status": "ok",
+      "result": {
+        "metric_name": "Ad spend slope controlling for region",
+        "metric_value": 2.916215839423726,
+        "p_value": 1.7969181698163084e-11,
+        "n": 40,
+        "assumptions": [
+          "Used complete cases for ad_spend, sales, and region.",
+          "Controlled for region using dummy variables in a multiple linear regression.",
+          "Assumed normality and homoscedasticity for the t-test of the regression coefficient."
+        ],
+        "conclusion": "Higher ad spend is correlated with higher sales, with a positive slope of 2.916 controlling for region. This correlation is statistically significant at the 0.05 level with p < 0.001 using 40 rows."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve paths from environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed for the question, including the control variable 'region'\ncols_needed = [\"ad_spend\", \"sales\", \"region\"]\n\n# Count initial rows\ninitial_row_count = len(df)\n\n# Drop rows missing values in the needed columns\ndf_clean = df.dropna(subset=cols_needed).copy()\nn_used = int(len(df_clean))\n\n# Assumptions made\nassumptions = [\n    \"Used complete cases for ad_spend, sales, and region.\",\n    \"Controlled for region using dummy variables in a multiple linear regression.\",\n    \"Assumed normality and homoscedasticity for the t-test of the regression coefficient.\"\n]\n\n# Control for 'region' using OLS regression (equivalent to partial correlation/slope controlling for covariates)\n# We want the slope of ad_spend controlling for region.\n# Create dummy variables for region (drop_first=True to avoid collinearity)\nregion_dummies = pd.get_dummies(df_clean[\"region\"], prefix=\"region\", drop_first=True, dtype=float)\n\nX = pd.concat([df_clean[\"ad_spend\"], region_dummies], axis=1)\nX = sm_add_constant = pd.DataFrame({'intercept': 1.0, 'ad_spend': df_clean[\"ad_spend\"]}).join(region_dummies)\ny = df_clean[\"sales\"]\n\n# Fit OLS using numpy/scipy or direct matrix operations to avoid extra dependencies like statsmodels\n# beta = (X^T X)^(-1) X^T y\nX_mat = X.to_numpy()\ny_mat = y.to_numpy()\n\n# Number of observations n, number of predictors p (excluding intercept)\nn = n_used\nk = region_dummies.shape[1] # number of control variables\np = X_mat.shape[1] # total parameters including intercept\n\n# OLS coefficients\n# (X^T X)^(-1) X^T y\nXTX = np.dot(X_mat.T, X_mat)\nXTy = np.dot(X_mat.T, y_mat)\nbeta = np.linalg.solve(XTX, XTy)\n\n# Residuals and standard errors\ny_pred = np.dot(X_mat, beta)\nresiduals = y_mat - y_pred\nresidual_variance = np.dot(residuals, residuals) / (n - p)\ninv_XTX = np.linalg.inv(XTX)\nse_beta = np.sqrt(np.diagonal(residual_variance * inv_XTX))\n\n# T-stats and p-values\n# Index 1 corresponds to 'ad_spend'\nad_spend_idx = 1\nmetric_value = float(beta[ad_spend_idx]) # slope controlling for region\nt_stat = beta[ad_spend_idx] / se_beta[ad_spend_idx]\ndegrees_of_freedom = n - p # n - 2 - k is equivalent since p = 2 (intercept + ad_spend) + k\np_val = 2 * (1 - stats.t.cdf(abs(t_stat), df=degrees_of_freedom))\np_value = float(p_val)\n\nmetric_name = \"Ad spend slope controlling for region\"\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart to OUT_DIR/chart.png\n# To visualize, we can plot partial regression (add-plus-residual) plot or color by region\nplt.figure(figsize=(8, 6))\n\nregions = df_clean[\"region\"].unique()\ncolors = plt.cm.tab10(np.linspace(0, 1, len(regions)))\n\nfor reg, col in zip(regions, colors):\n    subset = df_clean[df_clean[\"region\"] == reg]\n    plt.scatter(subset[\"ad_spend\"], subset[\"sales\"], color=col, alpha=0.7, edgecolors=\"k\", label=f\"Region: {reg}\")\n\n# Plot overall adjusted trend line (evaluating at baseline region)\nx_vals = np.linspace(df_clean[\"ad_spend\"].min(), df_clean[\"ad_spend\"].max(), 100)\n# Use mean effect of regions or baseline region for visualization line\n# Let's plot lines for each region holding region constant at its category\nfor i, reg in enumerate(regions):\n    # Construct design row for this region\n    subset = df_clean[df_clean[\"region\"] == reg]\n    if len(subset) > 0:\n        # Predict sales for this region across x_vals\n        X_plot = pd.DataFrame({'intercept': 1.0, 'ad_spend': x_vals})\n        for col_name in region_dummies.columns:\n            is_match = 1.0 if col_name == f\"region_{reg}\" else 0.0\n            X_plot[col_name] = is_match\n        y_plot = np.dot(X_plot.to_numpy(), beta)\n        plt.plot(x_vals, y_plot, color=colors[i], linestyle=\"--\", label=f\"Fit ({reg})\")\n\nplt.title(\"Ad Spend vs Sales (Controlled for Region)\", fontsize=14)\nplt.xlabel(\"Ad Spend\", fontsize=12)\nplt.ylabel(\"Sales\", fontsize=12)\nplt.grid(True, linestyle=\"--\", alpha=0.6)\nplt.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231454-1/script.py",
+        "chimney/20261208-231454-1/result.json",
+        "chimney/20261208-231454-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "store_type",
+        "label": "Control for store_type",
+        "why": "store_type has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Store type variations could confound the overall correlation between ad spend and sales.",
+      "branch": "20261208-231430-8f5f48-confounder2",
+      "branch_disk": "dsk-000000000027ec68",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation of ad spend sales",
+        "metric_value": 0.8496454664920814,
+        "p_value": 7.929878975687643e-12,
+        "n": 40,
+        "assumptions": [
+          "Used complete cases for ad_spend, sales, and store_type.",
+          "Controlled for store_type using a dummy variable in multiple linear regression.",
+          "Assumed linear relationship and normality for partial correlation calculation."
+        ],
+        "conclusion": "Higher ad spend is correlated with higher sales with a positive partial correlation of 0.8496, but this correlation does not prove causation."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve paths from environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed for the question: \"ad_spend\", \"sales\", and control variable \"store_type\"\ncols_needed = [\"ad_spend\", \"sales\", \"store_type\"]\n\n# Drop rows missing values in the needed columns\ndf_clean = df.dropna(subset=cols_needed).copy()\nn_used = int(len(df_clean))\n\n# Assumptions made\nassumptions = [\n    \"Used complete cases for ad_spend, sales, and store_type.\",\n    \"Controlled for store_type using a dummy variable in multiple linear regression.\",\n    \"Assumed linear relationship and normality for partial correlation calculation.\"\n]\n\n# Compute partial correlation controlling for store_type (categorical, so one dummy variable)\n# We can compute this via residuals of regression on the control variable(s).\nx = df_clean[\"ad_spend\"].astype(float)\ny = df_clean[\"sales\"].astype(float)\nstore_type = df_clean[\"store_type\"]\n\n# Create dummy variable for store_type (drop_first=True to avoid collinearity)\nstore_dummies = pd.get_dummies(store_type, drop_first=True, dtype=float)\n\nif n_used > 3:\n    # Regress x on store_dummies\n    X_control = sm_design = np.column_stack([np.ones(n_used), store_dummies.values])\n    \n    # Coefficients for x ~ controls\n    beta_x, _, _, _ = np.linalg.lstsq(X_control, x, rcond=None)\n    x_res = x - X_control.dot(beta_x)\n    \n    # Coefficients for y ~ controls\n    beta_y, _, _, _ = np.linalg.lstsq(X_control, y, rcond=None)\n    y_res = y - X_control.dot(beta_y)\n    \n    # Pearson correlation of residuals gives the partial correlation\n    corr, _ = stats.pearsonr(x_res, y_res)\n    metric_value = float(corr)\n    \n    # Degrees of freedom: n - 2 - k, where k is number of control variables (1 dummy column here)\n    k = store_dummies.shape[1]\n    df_resid = n_used - 2 - k\n    if df_resid > 0 and abs(corr) < 1.0:\n        t_stat = corr * np.sqrt(df_resid / (1.0 - corr**2))\n        p_val = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df_resid)))\n    else:\n        p_val = 0.0 if abs(corr) >= 1.0 else 1.0\n    p_value = float(p_val)\nelse:\n    metric_value = 0.0\n    p_value = None\n\nmetric_name = \"Partial correlation of ad spend sales\"\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(8, 6))\n# Color points by store_type for visualization of the control\nfor st, group in df_clean.groupby(\"store_type\"):\n    plt.scatter(group[\"ad_spend\"], group[\"sales\"], alpha=0.7, edgecolors=\"k\", label=f\"Store type: {st}\")\n\nplt.title(\"Ad Spend vs Sales (by Store Type)\", fontsize=14)\nplt.xlabel(\"Ad Spend\", fontsize=12)\nplt.ylabel(\"Sales\", fontsize=12)\nplt.grid(True, linestyle=\"--\", alpha=0.6)\nplt.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231459-1/script.py",
+        "chimney/20261208-231459-1/result.json",
+        "chimney/20261208-231459-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "ad_spend",
+        "label": "Log of ad_spend",
+        "why": "A few values are far larger than the rest (skew 3.5)",
+        "prep": "df['ad_spend'] = np.log(df['ad_spend'])"
+      },
+      "reason": "Skewed ad spend data can disproportionately drive the regression results and conclusions.",
+      "branch": "20261208-231430-8f5f48-log1",
+      "branch_disk": "dsk-000000000027ecc8",
+      "status": "ok",
+      "result": {
+        "metric_name": "Ad spend and sales correlation",
+        "metric_value": 0.735852662966386,
+        "p_value": 6.301587286057748e-08,
+        "n": 40,
+        "assumptions": [
+          "Used complete cases for ad_spend and sales.",
+          "Assumed linear relationship and normal distribution for Pearson correlation test."
+        ],
+        "conclusion": "Ad spend and sales have a positive correlation of 0.7359, which is statistically significant based on 40 rows. This means higher ad spend is linked to higher sales, but causation cannot be claimed."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve paths from environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed for the question: \"ad_spend\" and \"sales\"\ncols_needed = [\"ad_spend\", \"sales\"]\n\n# Count initial rows\ninitial_row_count = len(df)\n\n# Drop rows missing values in the needed columns\ndf_clean = df.dropna(subset=cols_needed).copy()\nn_used = int(len(df_clean))\n\n# Assumptions made\nassumptions = [\n    \"Used complete cases for ad_spend and sales.\",\n    \"Assumed linear relationship and normal distribution for Pearson correlation test.\"\n]\n\n# Calculate metric (Pearson correlation coefficient and p-value)\nx = df_clean[\"ad_spend\"]\ny = df_clean[\"sales\"]\n\nif n_used > 2:\n    corr, p_val = stats.pearsonr(x, y)\n    metric_value = float(corr)\n    p_value = float(p_val)\nelse:\n    metric_value = 0.0\n    p_value = None\n\nmetric_name = \"Ad spend and sales correlation\"\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(8, 6))\nplt.scatter(x, y, color=\"blue\", alpha=0.7, edgecolors=\"k\")\nplt.title(\"Ad Spend vs Sales\", fontsize=14)\nplt.xlabel(\"Ad Spend\", fontsize=12)\nplt.ylabel(\"Sales\", fontsize=12)\nplt.grid(True, linestyle=\"--\", alpha=0.6)\n\n# Add trendline if possible\nif n_used > 1:\n    m, b = stats.linregress(x, y)[:2]\n    plt.plot(x, m*x + b, color=\"red\", label=f\"Fit: y={m:.2f}x+{b:.2f}\")\n    plt.legend()\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-231447-1/prep.py",
+        "chimney/20261208-231447-1/input.csv",
+        "chimney/20261208-231447-1/script.py",
+        "chimney/20261208-231447-1/result.json",
+        "chimney/20261208-231447-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}

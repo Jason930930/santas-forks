@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-08",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "department",
+        "label": "Control for department",
+        "why": "department has 6 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "department has 6 groups and may affect the answer",
+      "picked": true
+    }
+  ],
+  "run_id": "20261208-231815-62061b",
+  "question": "Were men admitted at a higher rate than women?",
+  "checkpoint": "cp-20261208-231815-62061b",
+  "baseline": {
+    "run_id": "20261208-231815-62061b",
+    "question": "Were men admitted at a higher rate than women?",
+    "csv_key": "data/ee2b6815ce525225.csv",
+    "result": {
+      "metric_name": "Male minus female admission rate difference",
+      "metric_value": 0.14164542824654186,
+      "p_value": 1.0557968087828395e-21,
+      "n": 4526,
+      "assumptions": [
+        "Dropped rows with missing values in gender or admitted columns",
+        "Treated admitted column as binary indicator (1/0)"
+      ],
+      "conclusion": "Men were admitted at a higher rate than women, with a positive admission rate difference of 0.1416. This difference is statistically significant."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Variables needed: gender, admitted\n    cols_needed = [\"gender\", \"admitted\"]\n    n_before = len(df)\n    df_clean = df.dropna(subset=cols_needed).copy()\n    n = int(len(df_clean))\n\n    # Normalize gender strings just in case\n    df_clean[\"gender\"] = df_clean[\"gender\"].astype(str).str.strip().str.lower()\n\n    # Compute admission rates by gender\n    # Assuming 'admitted' is 1 (yes) and 0 (no)\n    grouped = df_clean.groupby(\"gender\")[\"admitted\"].agg([\"sum\", \"count\", \"mean\"])\n\n    # Identify male and female rates\n    # If both exist\n    male_rate = float(grouped.loc[\"male\", \"mean\"]) if \"male\" in grouped.index else 0.0\n    female_rate = float(grouped.loc[\"female\", \"mean\"]) if \"female\" in grouped.index else 0.0\n\n    # Metric value: difference in admission rate (male - female)\n    metric_value = float(male_rate - female_rate)\n\n    # Perform a Chi-square test of independence or Z-test for proportions\n    # Contingency table: rows = gender (male, female), cols = admitted (1, 0)\n    contingency = pd.crosstab(df_clean[\"gender\"], df_clean[\"admitted\"])\n    if contingency.shape == (2, 2):\n        chi2, p_value, dof, ex = stats.chi2_contingency(contingency)\n        p_value = float(p_value)\n    else:\n        p_value = None\n\n    metric_name = \"Male minus female admission rate difference\"\n    assumptions = [\n        \"Dropped rows with missing values in gender or admitted columns\",\n        \"Treated admitted column as binary indicator (1/0)\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart\n    fig, ax = plt.subplots(figsize=(6, 4))\n    rates = grouped[\"mean\"] * 100  # percentage\n    genders = rates.index.tolist()\n    \n    bars = ax.bar(genders, rates, color=[\"#4c72b0\" if g == \"female\" else \"#dd8452\" for g in genders])\n    ax.set_ylabel(\"Admission Rate (%)\")\n    ax.set_title(\"Admission Rate by Gender\")\n    ax.set_ylim(0, 100)\n\n    for bar in bars:\n        height = bar.get_height()\n        ax.annotate(f\"{height:.1f}%\",\n                    xy=(bar.get_x() + bar.get_width() / 2, height),\n                    xytext=(0, 3),  # 3 points vertical offset\n                    textcoords=\"offset points\",\n                    ha=\"center\", va=\"bottom\")\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261208-231815-62061b/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-231815-62061b/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "department",
+        "label": "Control for department",
+        "why": "department has 6 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "department has 6 groups and may affect the answer",
+      "branch": "20261208-231815-62061b-confounder1",
+      "branch_disk": "dsk-000000000027ed2f",
+      "status": "ok",
+      "result": {
+        "metric_name": "Adjusted male admission rate difference",
+        "metric_value": -0.018425196190851756,
+        "p_value": 0.230544505982347,
+        "n": 4526,
+        "assumptions": [
+          "Dropped rows with missing values in gender, admitted, or department columns",
+          "Controlled for department using dummy variables in a linear probability model",
+          "Used OLS regression coefficient for male gender controlling for department"
+        ],
+        "conclusion": "The data do not show a clear answer because the adjusted male admission rate difference of -0.01843 was not statistically significant at the 0.05 level."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Variables needed: gender, admitted, department\n    cols_needed = [\"gender\", \"admitted\", \"department\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n    n = int(len(df_clean))\n\n    # Normalize gender strings and department strings\n    df_clean[\"gender\"] = df_clean[\"gender\"].astype(str).str.strip().str.lower()\n    df_clean[\"department\"] = df_clean[\"department\"].astype(str).str.strip()\n\n    # Create dummy variables for department (control for department)\n    # Using drop_first=True to avoid collinearity in regression\n    dept_dummies = pd.get_dummies(df_clean[\"department\"], prefix=\"dept\", drop_first=True, dtype=int)\n\n    # Create numeric gender indicator (1 for male, 0 for female)\n    df_clean[\"male_indicator\"] = (df_clean[\"gender\"] == \"male\").astype(int)\n\n    # Prepare design matrix X and response y for logistic regression or OLS (Linear Probability Model)\n    # We will use OLS regression coefficient for male indicator controlling for department dummies\n    X = pd.concat([df_clean[\"male_indicator\"], dept_dummies], axis=1)\n    X = sm_add_constant = sm_add_constant_func(X)\n    y = df_clean[\"admitted\"].astype(float)\n\n    # Fit OLS using numpy linear algebra to avoid extra heavy dependencies like statsmodels if possible,\n    # or scipy.stats/numpy.linalg.\n    # Beta = (X^T X)^-1 X^T y\n    X_mat = X.values\n    y_vec = y.values\n\n    # Number of observations and parameters\n    n_obs, k_vars = X_mat.shape\n    # degrees of freedom for residuals: n - k_vars\n    # k_vars includes intercept (1) + male_indicator (1) + (num_departments - 1) dummies\n    # Number of control variables = num_departments - 1\n    # Check degrees of freedom: n - 2 - k_control\n    # Let's compute via normal equations / covariance matrix\n    \n    # Using numpy least squares\n    beta, residuals, rank, s = np.linalg.lstsq(X_mat, y_vec, rcond=None)\n    \n    # Coefficient for male_indicator is the first slope after intercept (index 1)\n    metric_value = float(beta[1])\n\n    # Calculate standard errors and p-value for the male coefficient\n    # Residual variance sigma^2 = RSS / (n - k_vars)\n    y_pred = X_mat @ beta\n    rss = np.sum((y_vec - y_pred) ** 2)\n    dof = n_obs - k_vars\n    if dof > 0:\n        sigma_sq = rss / dof\n        # Covariance matrix of estimates: sigma^2 * (X^T X)^-1\n        try:\n            xtx_inv = np.linalg.inv(X_mat.T @ X_mat)\n            var_beta = sigma_sq * np.diag(xtx_inv)\n            se_male = np.sqrt(var_beta[1])\n            t_stat = beta[1] / se_male\n            p_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df=dof)))\n        except np.linalg.LinAlgError:\n            p_value = None\n    else:\n        p_value = None\n\n    metric_name = \"Adjusted male admission rate difference\"\n    assumptions = [\n        \"Dropped rows with missing values in gender, admitted, or department columns\",\n        \"Controlled for department using dummy variables in a linear probability model\",\n        \"Used OLS regression coefficient for male gender controlling for department\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart: Department-wise admission rates by gender\n    fig, ax = plt.subplots(figsize=(8, 5))\n    \n    dept_grouped = df_clean.groupby([\"department\", \"gender\"])[\"admitted\"].mean().unstack(level=\"gender\")\n    \n    departments = dept_grouped.index.tolist()\n    x = np.arange(len(departments))\n    width = 0.35\n\n    male_rates = dept_grouped.get(\"male\", pd.Series(0, index=departments)) * 100\n    female_rates = dept_grouped.get(\"female\", pd.Series(0, index=departments)) * 100\n\n    rects1 = ax.bar(x - width/2, female_rates, width, label=\"Female\", color=\"#4c72b0\")\n    rects2 = ax.bar(x + width/2, male_rates, width, label=\"Male\", color=\"#dd8452\")\n\n    ax.set_ylabel(\"Admission Rate (%)\")\n    ax.set_title(\"Admission Rate by Gender and Department\")\n    ax.set_xticks(x)\n    ax.set_xticklabels(departments)\n    ax.legend()\n    ax.set_ylim(0, 100)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150)\n    plt.close()\n\ndef sm_add_constant_func(df_in):\n    res = df_in.copy()\n    res.insert(0, \"const\", 1.0)\n    return res\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-231900-1/script.py",
+        "chimney/20261208-231900-1/result.json",
+        "chimney/20261208-231900-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 1,
+    "total": 2,
+    "percent": 50
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "date": "2026-12-08",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "seconds_on_page",
+        "label": "Drop seconds_on_page outliers",
+        "why": "4 rows outside -79.54 to 219.3",
+        "prep": "df = df[df['seconds_on_page'].isna() | df['seconds_on_page'].between(-79.5425, 219.3175)]"
+      },
+      "reason": "4 rows outside -79.54 to 219.3",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "seconds_on_page",
+        "label": "Fill in missing seconds_on_page",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['seconds_on_page'] = df['seconds_on_page'].fillna(df['seconds_on_page'].median())"
+      },
+      "reason": "Missing data affects sample size and group comparison accuracy.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "device",
+        "label": "Control for device",
+        "why": "device has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Device type can strongly influence user engagement and time on page.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "browser",
+        "label": "Control for browser",
+        "why": "browser has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Browser differences may correlate with both button version and page duration.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261208-232244-65eca1",
+  "question": "Does time on page differ between the red and green buttons?",
+  "checkpoint": "cp-20261208-232244-65eca1",
+  "baseline": {
+    "run_id": "20261208-232244-65eca1",
+    "question": "Does time on page differ between the red and green buttons?",
+    "csv_key": "data/7c415ff20f1a7a23.csv",
+    "result": {
+      "metric_name": "Difference in mean seconds on page",
+      "metric_value": -2.5070342330480457,
+      "p_value": 0.8165737575104843,
+      "n": 111,
+      "assumptions": [
+        "Used Welch's t-test assuming unequal variances between button groups",
+        "Dropped rows with missing values in button or seconds_on_page"
+      ],
+      "conclusion": "The data do not show a clear answer because the result is not significant, with a difference in mean seconds on page of -2.507 and a p-value of 0.817."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary values for our analysis\nsubset_cols = [\"button\", \"seconds_on_page\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate time on page by button color\nred_times = df_clean.loc[df_clean[\"button\"] == \"red\", \"seconds_on_page\"]\ngreen_times = df_clean.loc[df_clean[\"button\"] == \"green\", \"seconds_on_page\"]\n\n# Perform independent two-sample t-test (Welch's t-test, assuming unequal variance)\nt_stat, p_value = stats.ttest_ind(red_times, green_times, equal_var=False)\n\n# Metric value: difference in means (red minus green)\nmean_diff = float(red_times.mean() - green_times.mean())\np_value_float = float(p_value)\n\nmetric_name = \"Difference in mean seconds on page\"\nassumptions = [\n    \"Used Welch's t-test assuming unequal variances between button groups\",\n    \"Dropped rows with missing values in button or seconds_on_page\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": mean_diff,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.hist(red_times, bins=15, alpha=0.5, label=\"Red button\", color=\"red\", edgecolor=\"black\")\nplt.hist(green_times, bins=15, alpha=0.5, label=\"Green button\", color=\"green\", edgecolor=\"black\")\nplt.xlabel(\"Seconds on Page\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Time on Page by Button Color\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261208-232244-65eca1/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-232244-65eca1/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "seconds_on_page",
+        "label": "Fill in missing seconds_on_page",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['seconds_on_page'] = df['seconds_on_page'].fillna(df['seconds_on_page'].median())"
+      },
+      "reason": "Missing data affects sample size and group comparison accuracy.",
+      "branch": "20261208-232244-65eca1-impute1",
+      "branch_disk": "dsk-000000000027ed57",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in mean seconds on page",
+        "metric_value": -2.8643771043771125,
+        "p_value": 0.7750644349284098,
+        "n": 120,
+        "assumptions": [
+          "Used Welch's t-test assuming unequal variances between button groups",
+          "Dropped rows with missing values in button or seconds_on_page"
+        ],
+        "conclusion": "The data do not show a clear answer because the result is not statistically significant with a p-value of 0.775 and a difference in mean seconds on page of -2.864."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary values for our analysis\nsubset_cols = [\"button\", \"seconds_on_page\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate time on page by button color\nred_times = df_clean.loc[df_clean[\"button\"] == \"red\", \"seconds_on_page\"]\ngreen_times = df_clean.loc[df_clean[\"button\"] == \"green\", \"seconds_on_page\"]\n\n# Perform independent two-sample t-test (Welch's t-test, assuming unequal variance)\nt_stat, p_value = stats.ttest_ind(red_times, green_times, equal_var=False)\n\n# Metric value: difference in means (red minus green)\nmean_diff = float(red_times.mean() - green_times.mean())\np_value_float = float(p_value)\n\nmetric_name = \"Difference in mean seconds on page\"\nassumptions = [\n    \"Used Welch's t-test assuming unequal variances between button groups\",\n    \"Dropped rows with missing values in button or seconds_on_page\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": mean_diff,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.hist(red_times, bins=15, alpha=0.5, label=\"Red button\", color=\"red\", edgecolor=\"black\")\nplt.hist(green_times, bins=15, alpha=0.5, label=\"Green button\", color=\"green\", edgecolor=\"black\")\nplt.xlabel(\"Seconds on Page\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Time on Page by Button Color\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232308-1/prep.py",
+        "chimney/20261208-232308-1/input.csv",
+        "chimney/20261208-232308-1/script.py",
+        "chimney/20261208-232308-1/result.json",
+        "chimney/20261208-232308-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "device",
+        "label": "Control for device",
+        "why": "device has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Device type can strongly influence user engagement and time on page.",
+      "branch": "20261208-232244-65eca1-confounder1",
+      "branch_disk": "dsk-000000000027edd9",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in mean seconds on page",
+        "metric_value": -1.914895256621305,
+        "p_value": 0.8640681838853417,
+        "n": 111,
+        "assumptions": [
+          "Used OLS regression controlling for device via dummy coding",
+          "Dropped rows with missing values in button, seconds_on_page, or device"
+        ],
+        "conclusion": "The data do not show a clear answer, as the difference in mean seconds on page was -1.915, which was not statistically significant with a p-value of 0.864."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary values for our analysis (including device covariate)\nsubset_cols = [\"button\", \"seconds_on_page\", \"device\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Control for 'device' using ordinary least squares via scipy.stats.linregress / design matrices manually (since statsmodels is unavailable).\n# We want the coefficient for button (red vs green) controlling for device categories.\n# Let's create dummy variables for button and device.\ndf_clean[\"is_red\"] = (df_clean[\"button\"] == \"red\").astype(float)\ndevices = sorted(df_clean[\"device\"].unique())\n# Create dummy variables for device, dropping the first for reference\nfor dev in devices[1:]:\n    df_clean[f\"device_{dev}\"] = (df_clean[\"device\"] == dev).astype(float)\n\nX_cols = [\"is_red\"] + [f\"device_{dev}\" for dev in devices[1:]]\nX = sm_X = np.column_stack([np.ones(len(df_clean))] + [df_clean[col].values for col in X_cols])\ny = df_clean[\"seconds_on_page\"].values\n\n# Fit OLS using numpy linear algebra: beta = (X^T X)^(-1) X^T y\nbeta, residuals, rank, singular = np.linalg.lstsq(X, y, rcond=None)\n\n# Standard errors of coefficients\npred_y = X @ beta\nrss = np.sum((y - pred_y) ** 2)\ndf_deg = len(y) - X.shape[1]\nres_var = rss / df_deg\ncov_matrix = res_var * np.linalg.inv(X.T @ X)\nstd_errs = np.sqrt(np.diagonal(cov_matrix))\n\n# t-test for coefficients\nt_stats = beta / std_errs\np_values = 2 * (1 - stats.t.cdf(np.abs(t_stats), df=df_deg))\n\n# metric_value is the coefficient for is_red (Red minus Green controlling for device)\nmetric_value = float(beta[1])\np_value_float = float(p_values[1])\n\nmetric_name = \"Difference in mean seconds on page\"\nassumptions = [\n    \"Used OLS regression controlling for device via dummy coding\",\n    \"Dropped rows with missing values in button, seconds_on_page, or device\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nred_times = df_clean.loc[df_clean[\"button\"] == \"red\", \"seconds_on_page\"]\ngreen_times = df_clean.loc[df_clean[\"button\"] == \"green\", \"seconds_on_page\"]\nplt.hist(red_times, bins=15, alpha=0.5, label=\"Red button\", color=\"red\", edgecolor=\"black\")\nplt.hist(green_times, bins=15, alpha=0.5, label=\"Green button\", color=\"green\", edgecolor=\"black\")\nplt.xlabel(\"Seconds on Page\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Time on Page by Button Color (Controlled for Device)\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232329-2/script.py",
+        "chimney/20261208-232329-2/result.json",
+        "chimney/20261208-232329-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "browser",
+        "label": "Control for browser",
+        "why": "browser has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Browser differences may correlate with both button version and page duration.",
+      "branch": "20261208-232244-65eca1-confounder2",
+      "branch_disk": "dsk-000000000027edd8",
+      "status": "ok",
+      "result": {
+        "metric_name": "Adjusted difference in mean seconds",
+        "metric_value": -4.474454461550792,
+        "p_value": 0.6811510742297866,
+        "n": 111,
+        "assumptions": [
+          "Used OLS regression controlling for browser as categorical dummy variables",
+          "Dropped rows with missing values in button, seconds_on_page, or browser"
+        ],
+        "conclusion": "Based on the adjusted difference in mean seconds of -4.474 with a p-value of 0.681, the data do not show a clear answer as the result is not statistically significant."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary values for our analysis (including browser now since it's a covariate)\nsubset_cols = [\"button\", \"seconds_on_page\", \"browser\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Control for 'browser' by computing adjusted difference using linear regression via numpy/scipy or manually\n# We can use one-hot encoding for browser and button\nX_browser = pd.get_dummies(df_clean[\"browser\"], drop_first=True, dtype=float)\nX_button = (df_clean[\"button\"] == \"red\").astype(float)\n\n# Design matrix X: intercept, button_red, browser dummies\nX = pd.concat([pd.Series(1.0, index=df_clean.index, name=\"intercept\"), X_button.rename(\"button_red\"), X_browser], axis=1)\ny = df_clean[\"seconds_on_page\"]\n\n# OLS coefficients: beta = (X^T X)^{-1} X^T y\nX_mat = X.to_numpy()\ny_mat = y.to_numpy()\n\nbeta, residuals, rank, s = np.linalg.lstsq(X_mat, y_mat, rcond=None)\n\n# Extract coefficient for the red button (index 1)\nmetric_value = float(beta[1])\n\n# Calculate p-value for the red button coefficient\n# Residual variance estimate (MSE)\ny_pred = X_mat @ beta\nrss = np.sum((y_mat - y_pred) ** 2)\ndf_resid = n - X_mat.shape[1]\nmse = rss / df_resid\n\n# Covariance matrix of coefficients: MSE * (X^T X)^{-1}\nxtx_inv = np.linalg.inv(X_mat.T @ X_mat)\nvar_beta = mse * xtx_inv\nse_beta1 = np.sqrt(var_beta[1, 1])\n\nt_stat = metric_value / se_beta1\np_value_float = float(2 * (1 - stats.t.cdf(abs(t_stat), df=df_resid)))\n\nmetric_name = \"Adjusted difference in mean seconds\"\nassumptions = [\n    \"Used OLS regression controlling for browser as categorical dummy variables\",\n    \"Dropped rows with missing values in button, seconds_on_page, or browser\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(7, 5))\nbrowsers = df_clean[\"browser\"].unique()\nx_pos = np.arange(len(browsers))\nwidth = 0.35\n\nred_means = [df_clean[(df_clean[\"browser\"] == b) & (df_clean[\"button\"] == \"red\")][\"seconds_on_page\"].mean() for b in browsers]\ngreen_means = [df_clean[(df_clean[\"browser\"] == b) & (df_clean[\"button\"] == \"green\")][\"seconds_on_page\"].mean() for b in browsers]\n\nplt.bar(x_pos - width/2, red_means, width, label=\"Red button\", color=\"red\", alpha=0.7, edgecolor=\"black\")\nplt.bar(x_pos + width/2, green_means, width, label=\"Green button\", color=\"green\", alpha=0.7, edgecolor=\"black\")\n\nplt.xlabel(\"Browser\")\nplt.ylabel(\"Mean Seconds on Page\")\nplt.title(\"Mean Time on Page by Button and Browser\")\nplt.xticks(x_pos, browsers)\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-232402-2/script.py",
+        "chimney/20261208-232402-2/result.json",
+        "chimney/20261208-232402-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}
