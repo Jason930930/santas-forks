@@ -105,7 +105,7 @@ Tests:
 ```powershell
 .venv\Scripts\python -m unittest discover tests      # offline
 .venv\Scripts\python scripts\smoke_test.py --offline # needs Archil, not Gemini
-.venv\Scripts\python evalun_eval.py --score         # rescore the saved test runs, no keys
+.venv\Scripts\python X.py --score         # rescore the saved test runs, no keys
 ```
 
 ## Limits
