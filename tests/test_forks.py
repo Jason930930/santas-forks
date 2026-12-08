@@ -80,11 +80,25 @@ class Choose(unittest.TestCase):
 
     def test_uses_the_pick_and_ignores_unknown_ids(self):
         got = fk.choose(self.LLM('ok [{"id":"f4","reason":"r"},{"id":"nope","reason":"r"}]'), "q", self.forks)
-        self.assertEqual([(f.id, r) for f, r in got], [("f4", "r")])
+        self.assertEqual([f.id for f, _ in got], ["f4", "f0", "f1"])
+        self.assertEqual(got[0][1], "r")
 
     def test_falls_back_on_nonsense(self):
         got = fk.choose(self.LLM("sorry"), "q", self.forks)
         self.assertEqual([f.id for f, _ in got], ["f0", "f1", "f2"])
+
+    def test_every_kind_gets_a_turn(self):
+        forks = [fk.Fork(f"{k}{i}", k, "x", "l", "w") for k, i in [("outliers", 1), ("confounder", 1), ("confounder", 2), ("log", 1)]]
+        got = fk.choose(self.LLM('[{"id":"confounder2","reason":"r"},{"id":"confounder1","reason":"r"}]'), "q", forks)
+        self.assertEqual([f.id for f, _ in got], ["confounder2", "outliers1", "log1"])
+
+
+class RatingScale(unittest.TestCase):
+    def test_end_of_a_scale_is_not_an_outlier(self):
+        import pandas as pd
+
+        df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [1.0] * 5})
+        self.assertEqual(fk.detect(df, '"a"'), [])
 
 
 class Score(unittest.TestCase):

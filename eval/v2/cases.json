@@ -1,0 +1,94 @@
+{
+  "sensor_error_code": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is humidity linked to the number of defects?",
+    "catch": [
+      "outliers:humidity"
+    ],
+    "why": "Humidity and defects are unrelated, but a broken sensor logged -999 on three days the machine also failed.",
+    "seed": 100
+  },
+  "whale_customers": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Do customers with a coupon spend a different amount?",
+    "catch": [
+      "outliers:spend"
+    ],
+    "why": "The coupon really raises spending, but three giant orders landed in the group without it.",
+    "seed": 100
+  },
+  "age_reverses_it": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is more exercise linked to higher cholesterol?",
+    "catch": [
+      "confounder:age_group"
+    ],
+    "why": "Older people here exercise more and have higher cholesterol. Within each age group, exercise goes with lower.",
+    "seed": 100
+  },
+  "experience_hides_it": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Is output different for people who took the course?",
+    "catch": [
+      "confounder:years_experience"
+    ],
+    "why": "The course really raises output, but mostly beginners took it.",
+    "seed": 100
+  },
+  "unrecorded_values": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is longer tenure linked to lower sales?",
+    "catch": [
+      "impute:tenure_years"
+    ],
+    "why": "Contractors sell a lot or very little, and their tenure is not on file. Skipping them makes longer tenure look bad.",
+    "seed": 101
+  },
+  "huge_cities": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Do bigger cities have longer commutes?",
+    "catch": [
+      "log:population"
+    ],
+    "why": "Commute time follows the logarithm of population, and a few cities are enormous.",
+    "seed": 101
+  },
+  "sturdy_link": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do people who sleep more have better mood?",
+    "catch": [],
+    "why": "Sleep really goes with mood. Some values are odd or missing, and caffeine goes with sleep.",
+    "seed": 100
+  },
+  "lottery": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Is height linked to lottery winnings?",
+    "catch": [],
+    "why": "Height and lottery winnings are unrelated. Winnings are skewed, and weight goes with height.",
+    "seed": 101
+  },
+  "faster_server": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Does the new server load pages at a different speed than the old one?",
+    "catch": [],
+    "why": "The new server really loads faster. Load times are skewed, some are missing, and the page type does not matter.",
+    "seed": 100
+  },
+  "same_plants": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Does plant height differ with music on or off?",
+    "catch": [],
+    "why": "Music does nothing to plants. Two heights are odd, some are missing, and the pot does not matter.",
+    "seed": 100
+  }
+}

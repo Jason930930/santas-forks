@@ -1,7 +1,9 @@
 """Run the whole app on the known-answer cases and score it.
 
-python eval/run_eval.py            run the cases that have no saved run, then score
-python eval/run_eval.py --score    score the saved runs only (no keys needed)
+python eval/run_eval.py v1            run the cases that have no saved run, then score
+python eval/run_eval.py v2 --score    score the saved runs only (no keys needed)
+
+v1 is in eval/, v2 in eval/v2/. self_check.py runs the other contestant, and compare.py puts both in one table.
 
 Scoring, fixed before the first run:
 - trap caught: a chimney for one of the case's "catch" forks ran and is coal. Coal elsewhere does not count.
@@ -10,7 +12,9 @@ Scoring, fixed before the first run:
 A finished case is never run again, so there is no picking the best of several runs.
 """
 import json
+import os
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -19,13 +23,24 @@ sys.path.insert(0, str(HERE.parent))
 from santa import engine, forks as fk, sleigh  # noqa: E402
 from santa.llm import GeminiLLM  # noqa: E402
 
-RUNS, STORE = HERE / "runs", HERE / ".cache"
+BASE = HERE / "v2" if "v2" in sys.argv else HERE  # where this batch is
+RUNS, STORE = BASE / "runs", BASE / ".cache"
 TRIES = 3
+MODEL = "gemini-3.5-flash-lite"  # the one that answered all of v1
 
 
 class CountingLLM(GeminiLLM):
-    """Remembers which models answered."""
+    """Remembers which models answered, and waits out a busy one."""
     used: set
+
+    def complete(self, prompt):
+        for wait in (20, 40, 60, 60, 90, 120, None):
+            try:
+                return super().complete(prompt)
+            except Exception as e:
+                if wait is None or not (getattr(e, "code", 0) in (429, 500, 503, 504) or "ransport" in repr(type(e).__mro__)):
+                    raise
+                time.sleep(wait)
 
     @property
     def last_used(self):
@@ -38,7 +53,7 @@ class CountingLLM(GeminiLLM):
 
 
 def run(name, case):
-    path = HERE / "cases" / f"{name}.csv"
+    path = BASE / "cases" / f"{name}.csv"
     llm = CountingLLM()
     llm.used = set()
     for attempt in range(TRIES):  # a retry resumes: only unfinished steps run again
@@ -115,15 +130,17 @@ def score(cases):
         if skipped:
             details.append(f"\nFound but not picked: {', '.join(skipped)}.")
     head = f"# Naughty or Nice list: results\n\nRun {' and '.join(dates)}. Models that answered: {', '.join(models)}. `truth` and `main answer`: effect or none, at p < 0.05.\n\n"
-    (HERE / "results.md").write_text(head + body + "\n".join(details) + "\n", "utf-8", newline="\n")
+    (BASE / "results.md").write_text(head + body + "\n".join(details) + "\n", "utf-8", newline="\n")
     print(body)
 
 
 if __name__ == "__main__":
     engine.CACHE = sleigh.CACHE = STORE  # keep test rides out of the app's list
     sleigh.STORES = (STORE,)
-    cases = json.loads((HERE / "cases.json").read_text("utf-8"))
+    cases = json.loads((BASE / "cases.json").read_text("utf-8"))
     if "--score" not in sys.argv:
+        if BASE != HERE:
+            os.environ["GEMINI_MODEL"] = MODEL  # both contestants use one model from v2 on
         for name, case in cases.items():
             if not (RUNS / f"{name}.json").exists():
                 print(name, flush=True)
