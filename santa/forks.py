@@ -9,6 +9,8 @@ MAX_PATHS = 3
 MAX_OUTLIER_SHARE = 0.10  # more than this is the shape of the data, not outliers
 MIN_MISSING_SHARE = 0.05
 MIN_SKEW = 2.0
+MIN_LINK = 0.3  # rank correlation that makes an unused number a likely confounder
+MAX_MISSING_CONTROL = 0.3
 
 
 @dataclass(frozen=True)
@@ -31,15 +33,27 @@ def detect(df: pd.DataFrame, code: str) -> list[Fork]:
     def add(kind, col, label, why, prep=""):
         found[kind].append(Fork(f"{kind}{len(found[kind]) + 1}", kind, col, label, why, prep))
 
+    def in_code(col):
+        return f'"{col}"' in code or f"'{col}'" in code
+
+    def number(col):
+        return pd.api.types.is_numeric_dtype(df[col]) and not pd.api.types.is_bool_dtype(df[col])
+
+    used_numbers = [c for c in df.columns if in_code(c) and number(c)]
+
     for col in df.columns:
         s, name = df[col], repr(col)
-        used = f'"{col}"' in code or f"'{col}'" in code
-        numeric = pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s)
+        used, numeric = in_code(col), number(col)
         levels = s.nunique()
 
         if not used:
             if 2 <= levels <= 8 and s.value_counts().min() >= 3 and levels < len(df) / 2:
                 add("confounder", col, f"Control for {col}", f"{col} has {levels} groups and may affect the answer")
+            elif numeric and levels > 8 and s.isna().mean() < MAX_MISSING_CONTROL and used_numbers:
+                link = {c: s.rank().corr(df[c].rank()) for c in used_numbers}
+                top = max(link, key=lambda c: abs(link[c]) if link[c] == link[c] else 0)
+                if abs(link[top]) >= MIN_LINK:
+                    add("confounder", col, f"Control for {col}", f"{col} moves with {top} (rank correlation {link[top]:+.2f})")
             continue
         if not numeric:
             continue

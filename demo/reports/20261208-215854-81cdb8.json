@@ -1,0 +1,139 @@
+{
+  "run_id": "20261208-215854-81cdb8",
+  "question": "Do graduates of more expensive colleges earn more?",
+  "checkpoint": "cp-20261208-215854-81cdb8",
+  "baseline": {
+    "run_id": "20261208-215854-81cdb8",
+    "question": "Do graduates of more expensive colleges earn more?",
+    "csv_key": "data/7b0374b1fa80d8d0.csv",
+    "result": {
+      "metric_name": "Correlation between annual cost and earnings",
+      "metric_value": 0.55428949013968,
+      "p_value": 2.59887146782721e-125,
+      "n": 1547,
+      "assumptions": [
+        "Used complete cases for annual_cost and median_earnings",
+        "Measured relationship using Pearson correlation coefficient"
+      ],
+      "conclusion": "The correlation between the annual cost of colleges and the earnings of graduates is 0.5543, which is a positive association. However, this correlation does not prove causation."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: annual_cost (cost) and median_earnings (earnings)\n# Skip rows missing either annual_cost or median_earnings\nsubset_cols = [\"annual_cost\", \"median_earnings\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Calculate Pearson correlation and p-value\ncost = df_clean[\"annual_cost\"].values\nearnings = df_clean[\"median_earnings\"].values\n\ncorrelation, p_value = stats.pearsonr(cost, earnings)\n\n# Convert metric_value and p_value to native Python types\nmetric_value = float(correlation)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nmetric_name = \"Correlation between annual cost and earnings\"\n\nassumptions = [\n    \"Used complete cases for annual_cost and median_earnings\",\n    \"Measured relationship using Pearson correlation coefficient\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(cost, earnings, alpha=0.5, edgecolor=\"none\")\nax.set_xlabel(\"Annual Cost\")\nax.set_ylabel(\"Median Earnings\")\nax.set_title(\"Annual Cost vs. Median Earnings of College Graduates\")\n\n# Add a trend line\nm, b = np.polyfit(cost, earnings, 1)\nax.plot(cost, m*cost + b, color=\"red\", label=f\"Trend (r={metric_value:.2f})\")\nax.legend(loc=\"upper left\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+    "chart_key": "runs/20261208-215854-81cdb8/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-215854-81cdb8/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "ownership",
+        "label": "Control for ownership",
+        "why": "ownership has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Public and private colleges differ greatly in both cost and graduate earnings.",
+      "branch": "20261208-215854-81cdb8-confounder1",
+      "branch_disk": "dsk-000000000027e54b",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation controlling for ownership",
+        "metric_value": 0.6635685468228333,
+        "p_value": 0.0,
+        "n": 1547,
+        "assumptions": [
+          "Used complete cases for annual_cost, median_earnings, and ownership",
+          "Controlled for ownership using dummy variables in partial correlation",
+          "Degrees of freedom adjusted for the number of control variables"
+        ],
+        "conclusion": "There is a positive partial correlation of 0.6636 between college expense and graduate earnings, controlling for ownership, though this does not prove causation. This relationship is statistically significant with a p-value of less than 0.001 across 1547 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: annual_cost, median_earnings, and ownership\n# Skip rows missing any of these\nsubset_cols = [\"annual_cost\", \"median_earnings\", \"ownership\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Prepare variables for partial correlation controlling for 'ownership'\ncost = df_clean[\"annual_cost\"].values\nearnings = df_clean[\"median_earnings\"].values\n\n# One-hot encode ownership to use as covariates\nownership_dummies = pd.get_dummies(df_clean[\"ownership\"], drop_first=True, dtype=float)\n\n# Function to compute partial correlation and its p-value controlling for covariates\ndef partial_corr_pvalue(x, y, Z):\n    \"\"\"\n    Computes partial correlation between x and y controlling for matrix Z.\n    Z should be a 2D array or DataFrame of covariates.\n    \"\"\"\n    X_mat = np.column_stack([np.ones(len(x)), Z])\n    \n    # Residuals of x regressed on Z\n    beta_x, _, _, _ = np.linalg.lstsq(X_mat, x, rcond=None)\n    res_x = x - X_mat @ beta_x\n    \n    # Residuals of y regressed on Z\n    beta_y, _, _, _ = np.linalg.lstsq(X_mat, y, rcond=None)\n    res_y = y - X_mat @ beta_y\n    \n    # Pearson correlation of residuals\n    r, p = stats.pearsonr(res_x, res_y)\n    \n    # Degrees of freedom: n - 2 - k, where k is the number of control variables\n    k = Z.shape[1]\n    df_val = len(x) - 2 - k\n    \n    if df_val > 0 and abs(r) < 1.0:\n        t_stat = r * np.sqrt(df_val / (1 - r**2))\n        p_val = 2 * (1 - stats.t.cdf(abs(t_stat), df_val))\n    else:\n        p_val = 0.0 if abs(r) == 1.0 else 1.0\n        \n    return r, p_val\n\nZ = ownership_dummies.values\npartial_r, p_value = partial_corr_pvalue(cost, earnings, Z)\n\n# Convert metric_value and p_value to native Python types\nmetric_value = float(partial_r)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nmetric_name = \"Partial correlation controlling for ownership\"\n\nassumptions = [\n    \"Used complete cases for annual_cost, median_earnings, and ownership\",\n    \"Controlled for ownership using dummy variables in partial correlation\",\n    \"Degrees of freedom adjusted for the number of control variables\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Plot scatter colored by ownership for context\nfor ownership_val, group in df_clean.groupby(\"ownership\"):\n    ax.scatter(group[\"annual_cost\"], group[\"median_earnings\"], alpha=0.5, edgecolor=\"none\", label=ownership_val)\n\nax.set_xlabel(\"Annual Cost\")\nax.set_ylabel(\"Median Earnings\")\nax.set_title(\"Annual Cost vs. Median Earnings (Controlled for Ownership)\")\nax.legend(loc=\"upper left\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-220044-1/script.py",
+        "chimney/20261208-220044-1/result.json",
+        "chimney/20261208-220044-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "admission_rate",
+        "label": "Control for admission_rate",
+        "why": "admission_rate moves with annual_cost (rank correlation -0.31)",
+        "prep": ""
+      },
+      "reason": "Admission rates correlate with costs and impact the types of students admitted.",
+      "branch": "20261208-215854-81cdb8-confounder2",
+      "branch_disk": "dsk-000000000027e4c6",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation between cost and earnings",
+        "metric_value": 0.4368837082730721,
+        "p_value": 0.0,
+        "n": 1401,
+        "assumptions": [
+          "Used complete cases for annual_cost, median_earnings, and admission_rate",
+          "Controlled for admission_rate using partial correlation based on linear residuals"
+        ],
+        "conclusion": "There is a statistically significant positive partial correlation of 0.4369 between college cost and earnings. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: annual_cost, median_earnings, and admission_rate\n# Skip rows missing any of these required values\nsubset_cols = [\"annual_cost\", \"median_earnings\", \"admission_rate\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Extract variables\ncost = df_clean[\"annual_cost\"].values\nearnings = df_clean[\"median_earnings\"].values\nadmission_rate = df_clean[\"admission_rate\"].values\n\n# Compute partial correlation controlling for admission_rate using OLS residuals\n# 1. Regress cost on admission_rate\nslope_c, intercept_c, _, _, _ = stats.linregress(admission_rate, cost)\ncost_resid = cost - (slope_c * admission_rate + intercept_c)\n\n# 2. Regress earnings on admission_rate\nslope_e, intercept_e, _, _, _ = stats.linregress(admission_rate, earnings)\nearnings_resid = earnings - (slope_e * admission_rate + intercept_e)\n\n# 3. Pearson correlation between residuals gives the partial correlation\npartial_corr, _ = stats.pearsonr(cost_resid, earnings_resid)\n\n# Degrees of freedom for partial correlation with 1 control variable: n - 2 - 1 = n - 3\ndf_val = n - 3\nif df_val > 0:\n    t_stat = partial_corr * np.sqrt(df_val / (1 - partial_corr**2))\n    p_value = float(2 * (1 - stats.t.cdf(np.abs(t_stat), df_val)))\nelse:\n    p_value = None\n\n# Convert metric_value and p_value to native Python types\nmetric_value = float(partial_corr)\np_value_float = float(p_value) if p_value is not None and not np.isnan(p_value) else None\n\nmetric_name = \"Partial correlation between cost and earnings\"\n\nassumptions = [\n    \"Used complete cases for annual_cost, median_earnings, and admission_rate\",\n    \"Controlled for admission_rate using partial correlation based on linear residuals\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(cost_resid, earnings_resid, alpha=0.5, edgecolor=\"none\")\nax.set_xlabel(\"Annual Cost (residualized)\")\nax.set_ylabel(\"Median Earnings (residualized)\")\nax.set_title(\"Cost vs. Earnings (controlling for admission rate)\")\n\n# Add a trend line\nm, b = np.polyfit(cost_resid, earnings_resid, 1)\nax.plot(cost_resid, m*cost_resid + b, color=\"red\", label=f\"Partial r={metric_value:.2f}\")\nax.legend(loc=\"upper left\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-215958-1/script.py",
+        "chimney/20261208-215958-1/result.json",
+        "chimney/20261208-215958-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "selectivity",
+        "label": "Control for selectivity",
+        "why": "selectivity has 5 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Selective schools often cost more and produce much higher earner outcomes.",
+      "branch": "20261208-215854-81cdb8-confounder4",
+      "branch_disk": "dsk-000000000027e4fc",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation between cost and earnings",
+        "metric_value": 0.418308895655339,
+        "p_value": 0.0,
+        "n": 1547,
+        "assumptions": [
+          "Used complete cases for annual_cost, median_earnings, and selectivity",
+          "Controlled for selectivity using one-hot encoded dummy variables",
+          "Measured relationship using partial correlation coefficient"
+        ],
+        "conclusion": "The partial correlation between college cost and graduate earnings is 0.4183, which is a positive relationship and statistically significant. This correlation does not establish causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: annual_cost, median_earnings, and selectivity\nsubset_cols = [\"annual_cost\", \"median_earnings\", \"selectivity\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Control for selectivity by one-hot encoding categorical variable 'selectivity'\n# Drop one category to avoid multicollinearity\nselectivity_dummies = pd.get_dummies(df_clean[\"selectivity\"], drop_first=True, dtype=float)\n\n# Prepare variables for partial correlation via multiple regression residuals\ny = df_clean[\"median_earnings\"].values\nx = df_clean[\"annual_cost\"].values\nZ = selectivity_dummies.values\n\n# Add intercept to Z\nZ_design = np.hstack([np.ones((n, 1)), Z])\n\n# Regress y on Z\nbeta_y, _, _, _ = np.linalg.lstsq(Z_design, y, rcond=None)\ny_residuals = y - Z_design @ beta_y\n\n# Regress x on Z\nbeta_x, _, _, _ = np.linalg.lstsq(Z_design, x, rcond=None)\nx_residuals = x - Z_design @ beta_x\n\n# Partial correlation is the Pearson correlation of the residuals\npartial_corr, _ = stats.pearsonr(x_residuals, y_residuals)\n\n# Calculate p-value for partial correlation\nk = Z.shape[1]  # number of control variables\ndf_deg = n - 2 - k\nif df_deg > 0 and abs(partial_corr) < 1.0:\n    t_stat = partial_corr * np.sqrt(df_deg / (1.0 - partial_corr**2))\n    p_value = 2.0 * (1.0 - stats.t.cdf(abs(t_stat), df_deg))\nelse:\n    p_value = 0.0 if abs(partial_corr) == 1.0 else 1.0\n\n# Convert metric_value and p_value to native Python types\nmetric_value = float(partial_corr)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nmetric_name = \"Partial correlation between cost and earnings\"\n\nassumptions = [\n    \"Used complete cases for annual_cost, median_earnings, and selectivity\",\n    \"Controlled for selectivity using one-hot encoded dummy variables\",\n    \"Measured relationship using partial correlation coefficient\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x_residuals, y_residuals, alpha=0.5, edgecolor=\"none\")\nax.set_xlabel(\"Annual Cost Residuals (controlling for selectivity)\")\nax.set_ylabel(\"Median Earnings Residuals (controlling for selectivity)\")\nax.set_title(\"Annual Cost vs. Median Earnings (Selectivity Controlled)\")\n\n# Add a trend line on residuals\nm, b = np.polyfit(x_residuals, y_residuals, 1)\nax.plot(x_residuals, m*x_residuals + b, color=\"red\", label=f\"Partial r={metric_value:.2f}\")\nax.legend(loc=\"upper left\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261208-220922-1/script.py",
+        "chimney/20261208-220922-1/result.json",
+        "chimney/20261208-220922-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}

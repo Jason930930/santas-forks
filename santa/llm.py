@@ -57,7 +57,7 @@ class GeminiLLM:
         return full[:3] + lite[:2]  # lite models write weaker code but are less busy
 
     def complete(self, prompt: str) -> str:
-        import httpx
+        import httpx2  # what google-genai uses
         from google.genai import errors
 
         last = None
@@ -72,7 +72,7 @@ class GeminiLLM:
                 if e.code not in (404, 429, 500, 503, 504):
                     raise
                 last = e
-            except httpx.TimeoutException as e:
+            except httpx2.TransportError as e:
                 last = e
         raise last
 
@@ -94,11 +94,14 @@ def write_conclusion(llm, question: str, result: dict) -> str:
     """Written after the run, from the real numbers: a script's author does not know them yet."""
     value, p = result["metric_value"], result["p_value"]
     sign = "positive" if value > 0 else "negative" if value < 0 else "zero"
-    test = "no test was run" if p is None else f"p = {p:.4g}, " + (
+    test = "no test was run" if p is None else f"p {'< 0.001' if p < 0.001 else f'= {p:.3f}'}, " + (
         "statistically significant at 0.05" if p < 0.05 else "NOT statistically significant at 0.05")
+    # Only the instruction that applies: given both, small models sometimes follow the wrong one.
+    finding = ("The result is not significant, so say the data do not show a clear answer." if p is not None and p >= 0.05
+               else f"The number is {sign}, so state that direction clearly.")
     return llm.complete(
         "Answer the question in one or two plain sentences from these facts only, in the language the question is written in (for Chinese, Traditional Chinese). "
-        "Plain text, no markdown. Include the key number. If it is not significant, say the data do not show a clear answer. "
+        f"Plain text, no markdown. Include the key number. {finding} "
         "Do not claim causation from a correlation.\n\n"
         f"Question: {question}\nMeasure: {result['metric_name']} = {value:.4g} ({sign})\nTest: {test}\nRows used: {result['n']}"
     ).strip()
@@ -109,7 +112,7 @@ def control_for(llm, profile: str, question: str, code: str, column: str, failed
     return write_script(
         llm, profile,
         f"{question}\n\nAnswer with the script below, changed in ONE way: control for the column {column!r} (for example "
-        "a regression with dummy variables). metric_value must stay the same kind of number in the same unit and direction: "
+        "a regression with it as a covariate, as dummy variables if it is categorical). metric_value must stay the same kind of number in the same unit and direction: "
         "a correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a "
-        "difference. p_value must be its p-value, counting every control: a partial correlation with k dummy variables has "
+        "difference. p_value must be its p-value, counting every control: a partial correlation with k control variables has "
         f"n - 2 - k degrees of freedom, not n - 2.\n<baseline>\n{code}</baseline>", failed)

@@ -10,7 +10,11 @@ from santa import sleigh
 from santa.engine import CACHE
 
 ROOT = Path(__file__).resolve().parent
-SAMPLE_QUESTION = "Do students who study longer get higher scores?"
+UPLOAD = "Upload my own CSV"
+SAMPLES = {  # name: (file, question)
+    "US colleges (College Scorecard)": ("college_scorecard_demo.csv", "Do graduates of more expensive colleges earn more?"),
+    "12 made-up students (quick tour)": ("sample.csv", "Do students who study longer get higher scores?"),
+}
 VERDICTS = {
     "unclear": "No clear effect",
     "positive": "Clear, positive",
@@ -36,7 +40,7 @@ st.html("""<style>
 .top .sky.coal {filter:grayscale(1) brightness(.45) contrast(1.3) drop-shadow(0 0 5px #f0c264);}
 .top .snow {position:absolute; left:8%; right:8%; bottom:12px; height:12px; background:#f4f8ff; border-radius:8px 8px 3px 3px;}
 .top .cap {position:absolute; left:8%; right:8%; bottom:0; height:14px; background:#7d2a25;}
-.brick {min-height:136px; border-radius:4px; padding:12px 14px; color:#fff; background-color:#9c3a33;
+.brick {min-height:156px; border-radius:4px; padding:12px 14px; color:#fff; background-color:#9c3a33;
   background-image:linear-gradient(#7d2a2566 2px,transparent 2px),linear-gradient(90deg,#7d2a2566 2px,transparent 2px);
   background-size:100% 22px,44px 22px;}
 .brick.coal {background-color:#3a3f4a; background-image:linear-gradient(#23272f88 2px,transparent 2px),
@@ -74,7 +78,7 @@ def chimney(report, title, why, result, coal, compared, path_id, code, prep=None
     st.html(f'<div class="top"><div class="sky{cls}">{icon}</div><div class="snow"></div><div class="cap"></div></div>'
             f'<div class="brick{cls}"><h4>{escape(title)}</h4><p>{escape(why)}</p></div>')
     st.html(f'<p class="ans">{VERDICTS[fk.verdict(result)]}</p><p class="tag{cls}">{escape(compared)}</p>')
-    st.metric(result["metric_name"], f"{result['metric_value']:+.3g}", help=result["metric_name"])
+    st.metric(result["metric_name"], f"{result['metric_value']:+,.0f}" if abs(result['metric_value']) >= 1000 else f"{result['metric_value']:+.3g}", help=result["metric_name"])
     st.caption(f"{p_text(result['p_value'])} · {result['n']} rows")
     chart = sleigh.chart_path(report["run_id"], path_id)
     if chart:
@@ -156,20 +160,23 @@ def friendly(e):
 def new_ride():
     st.html('<p class="lede">An AI analyst quietly makes choices for you, like what to do with outliers. One small choice can '
             "flip the answer. Santa tries each choice down its own chimney, so you can see which ones matter.</p>")
-    up = st.file_uploader("CSV file", type="csv")
-    st.caption("Use public or anonymous data: the column names and first rows go to Google's free Gemini tier, "
-               "which may use them to improve its products. No file? The sample of made-up students is used.")
-    question = st.text_input("Your question, in any language", placeholder=SAMPLE_QUESTION)
+    source = st.radio("Data", [*SAMPLES, UPLOAD], horizontal=True)
+    up = None
+    if source == UPLOAD:
+        up = st.file_uploader("CSV file", type="csv")
+        st.caption("Use public or anonymous data: the column names and first rows go to Google's free Gemini tier, "
+                   "which may use them to improve its products.")
+    sample, example = SAMPLES.get(source, (None, ""))
+    question = st.text_input("Your question, in any language", placeholder=example).strip() or example
     if up:
         data = up.getvalue()
         csv = CACHE / "uploads" / f"{hashlib.sha256(data).hexdigest()[:12]}-{sleigh.safe_name(up.name)}"
         if not csv.exists():
             sleigh.save(csv, data)
     else:
-        csv = ROOT / "data/sample.csv"
-    question = question.strip() or ("" if up else SAMPLE_QUESTION)
+        csv = ROOT / "data" / sample if sample else None
 
-    if st.button("Scout the chimneys", type="primary", disabled=not question):
+    if st.button("Scout the chimneys", type="primary", disabled=not (question and csv)):
         st.session_state.pop("plan", None)
         try:
             with st.spinner("Reading the data and finding choices that could change the answer. This can take a few minutes."):

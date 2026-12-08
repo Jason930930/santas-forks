@@ -1,0 +1,145 @@
+{
+  "run_id": "20261208-220113-521a16",
+  "question": "Do graduates of private nonprofit colleges earn more than graduates of public colleges?",
+  "checkpoint": "cp-20261208-220113-521a16",
+  "baseline": {
+    "run_id": "20261208-220113-521a16",
+    "question": "Do graduates of private nonprofit colleges earn more than graduates of public colleges?",
+    "csv_key": "data/7b0374b1fa80d8d0.csv",
+    "result": {
+      "metric_name": "Earnings difference (Private vs Public)",
+      "metric_value": 1586.1228834996364,
+      "p_value": 0.06177045694637184,
+      "n": 1575,
+      "assumptions": [
+        "Filtered dataset to include only 'private nonprofit' and 'public' ownership types.",
+        "Skipped rows missing either ownership or median_earnings.",
+        "Used Welch's t-test to compare median earnings between the two groups."
+      ],
+      "conclusion": "The data do not show a clear answer. The earnings difference of 1586 is not statistically significant."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Filter for private nonprofit and public colleges\n    # Question: Do graduates of private nonprofit colleges earn more than graduates of public colleges?\n    # We compare median_earnings between 'private nonprofit' and 'public' ownership.\n    sub_df = df[df[\"ownership\"].isin([\"private nonprofit\", \"public\"])].copy()\n\n    # Drop rows missing ownership or median_earnings\n    sub_df = sub_df.dropna(subset=[\"ownership\", \"median_earnings\"])\n\n    n = int(len(sub_df))\n\n    # Split into two groups\n    private_earnings = sub_df[sub_df[\"ownership\"] == \"private nonprofit\"][\"median_earnings\"]\n    public_earnings = sub_df[sub_df[\"ownership\"] == \"public\"][\"median_earnings\"]\n\n    # Calculate difference in means (private nonprofit minus public)\n    mean_private = float(private_earnings.mean())\n    mean_public = float(public_earnings.mean())\n    metric_value = float(mean_private - mean_public)\n\n    # Perform Mann-Whitney U test (or Independent t-test)\n    # Using Mann-Whitney U as earnings are often skewed, or t-test. Let's use independent t-test (Welch's).\n    stat, p_value = stats.ttest_ind(private_earnings, public_earnings, equal_var=False)\n    p_value = float(p_value)\n\n    metric_name = \"Earnings difference (Private vs Public)\"\n\n    assumptions = [\n        \"Filtered dataset to include only 'private nonprofit' and 'public' ownership types.\",\n        \"Skipped rows missing either ownership or median_earnings.\",\n        \"Used Welch's t-test to compare median earnings between the two groups.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    \n    data_to_plot = [public_earnings, private_earnings]\n    ax.boxplot(data_to_plot, labels=[\"Public\", \"Private Nonprofit\"])\n    ax.set_ylabel(\"Median Earnings ($)\")\n    ax.set_title(\"Median Earnings by College Ownership Type\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.tight_layout()\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261208-220113-521a16/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-220113-521a16/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "median_earnings",
+        "label": "Fill in missing median_earnings",
+        "why": "5% of values are missing; those rows are normally skipped",
+        "prep": "df['median_earnings'] = df['median_earnings'].fillna(df['median_earnings'].median())"
+      },
+      "reason": "Missing earnings data for some colleges could bias the overall comparison.",
+      "branch": "20261208-220113-521a16-impute1",
+      "branch_disk": "dsk-000000000027e571",
+      "status": "ok",
+      "result": {
+        "metric_name": "Earnings difference (Private vs Public)",
+        "metric_value": 1383.5672107953724,
+        "p_value": 0.09155123326521501,
+        "n": 1651,
+        "assumptions": [
+          "Filtered dataset to include only 'private nonprofit' and 'public' ownership types.",
+          "Skipped rows missing either ownership or median_earnings.",
+          "Used Welch's t-test to compare median earnings between the two groups."
+        ],
+        "conclusion": "The data do not show a clear answer as the earnings difference of 1384 is not statistically significant with p equal to 0.092."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Filter for private nonprofit and public colleges\n    # Question: Do graduates of private nonprofit colleges earn more than graduates of public colleges?\n    # We compare median_earnings between 'private nonprofit' and 'public' ownership.\n    sub_df = df[df[\"ownership\"].isin([\"private nonprofit\", \"public\"])].copy()\n\n    # Drop rows missing ownership or median_earnings\n    sub_df = sub_df.dropna(subset=[\"ownership\", \"median_earnings\"])\n\n    n = int(len(sub_df))\n\n    # Split into two groups\n    private_earnings = sub_df[sub_df[\"ownership\"] == \"private nonprofit\"][\"median_earnings\"]\n    public_earnings = sub_df[sub_df[\"ownership\"] == \"public\"][\"median_earnings\"]\n\n    # Calculate difference in means (private nonprofit minus public)\n    mean_private = float(private_earnings.mean())\n    mean_public = float(public_earnings.mean())\n    metric_value = float(mean_private - mean_public)\n\n    # Perform Mann-Whitney U test (or Independent t-test)\n    # Using Mann-Whitney U as earnings are often skewed, or t-test. Let's use independent t-test (Welch's).\n    stat, p_value = stats.ttest_ind(private_earnings, public_earnings, equal_var=False)\n    p_value = float(p_value)\n\n    metric_name = \"Earnings difference (Private vs Public)\"\n\n    assumptions = [\n        \"Filtered dataset to include only 'private nonprofit' and 'public' ownership types.\",\n        \"Skipped rows missing either ownership or median_earnings.\",\n        \"Used Welch's t-test to compare median earnings between the two groups.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    \n    data_to_plot = [public_earnings, private_earnings]\n    ax.boxplot(data_to_plot, labels=[\"Public\", \"Private Nonprofit\"])\n    ax.set_ylabel(\"Median Earnings ($)\")\n    ax.set_title(\"Median Earnings by College Ownership Type\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.tight_layout()\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-220144-1/prep.py",
+        "chimney/20261208-220144-1/input.csv",
+        "chimney/20261208-220144-1/script.py",
+        "chimney/20261208-220144-1/result.json",
+        "chimney/20261208-220144-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "annual_cost",
+        "label": "Control for annual_cost",
+        "why": "annual_cost moves with median_earnings (rank correlation +0.49)",
+        "prep": ""
+      },
+      "reason": "Private colleges cost more, which strongly affects alumni earnings comparisons.",
+      "branch": "20261208-220113-521a16-confounder1",
+      "branch_disk": "dsk-000000000027e5a9",
+      "status": "ok",
+      "result": {
+        "metric_name": "Earnings difference controlling for cost",
+        "metric_value": -17603.107073300816,
+        "p_value": 0.0,
+        "n": 1507,
+        "assumptions": [
+          "Filtered dataset to include only 'private nonprofit' and 'public' ownership types.",
+          "Skipped rows missing ownership, median_earnings, or annual_cost.",
+          "Used multiple linear regression to control for annual_cost.",
+          "Calculated regression coefficients and p-values using matrix operations."
+        ],
+        "conclusion": "Graduates of private nonprofit colleges do not earn more than graduates of public colleges, as the earnings difference controlling for cost is negative at -17600."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Filter for private nonprofit and public colleges\n    sub_df = df[df[\"ownership\"].isin([\"private nonprofit\", \"public\"])].copy()\n\n    # Drop rows missing ownership, median_earnings, or annual_cost\n    sub_df = sub_df.dropna(subset=[\"ownership\", \"median_earnings\", \"annual_cost\"])\n\n    n = int(len(sub_df))\n\n    # Prepare variables for multiple linear regression via ordinary least squares (using numpy/scipy)\n    # Y = beta0 + beta1 * is_private + beta2 * annual_cost\n    y = sub_df[\"median_earnings\"].values\n    is_private = (sub_df[\"ownership\"] == \"private nonprofit\").astype(float).values\n    annual_cost = sub_df[\"annual_cost\"].values\n\n    # Design matrix X with intercept, is_private, annual_cost\n    X = np.column_stack([np.ones(n), is_private, annual_cost])\n\n    # OLS coefficient estimation: beta = (X^T X)^(-1) X^T y\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ X.T @ y\n\n    # Metric value is the coefficient for is_private\n    metric_value = float(beta[1])\n\n    # Calculate standard errors and p-values for coefficients\n    residuals = y - (X @ beta)\n    residual_variance = (residuals @ residuals) / (n - X.shape[1])\n    var_covar_matrix = residual_variance * XtX_inv\n    std_errors = np.sqrt(np.diagonal(var_covar_matrix))\n\n    t_stats = beta / std_errors\n    # Degrees of freedom: n - number of parameters (intercept + 2 predictors = 3)\n    df_resid = n - X.shape[1]\n    p_values = 2 * (1 - stats.t.cdf(np.abs(t_stats), df=df_resid))\n    p_value = float(p_values[1])\n\n    metric_name = \"Earnings difference controlling for cost\"\n\n    assumptions = [\n        \"Filtered dataset to include only 'private nonprofit' and 'public' ownership types.\",\n        \"Skipped rows missing ownership, median_earnings, or annual_cost.\",\n        \"Used multiple linear regression to control for annual_cost.\",\n        \"Calculated regression coefficients and p-values using matrix operations.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    \n    public_group = sub_df[sub_df[\"ownership\"] == \"public\"]\n    private_group = sub_df[sub_df[\"ownership\"] == \"private nonprofit\"]\n\n    ax.scatter(public_group[\"annual_cost\"], public_group[\"median_earnings\"], label=\"Public\", alpha=0.5, color=\"blue\")\n    ax.scatter(private_group[\"annual_cost\"], private_group[\"median_earnings\"], label=\"Private Nonprofit\", alpha=0.5, color=\"orange\")\n    \n    ax.set_xlabel(\"Annual Cost ($)\")\n    ax.set_ylabel(\"Median Earnings ($)\")\n    ax.set_title(\"Median Earnings vs. Annual Cost by Ownership\")\n    ax.legend()\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.tight_layout()\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-220244-2/script.py",
+        "chimney/20261208-220244-2/result.json",
+        "chimney/20261208-220244-2/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "selectivity",
+        "label": "Control for selectivity",
+        "why": "selectivity has 5 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Selectivity drives both admissions and graduate earnings outcomes significantly.",
+      "branch": "20261208-220113-521a16-confounder3",
+      "branch_disk": "dsk-000000000027e5aa",
+      "status": "ok",
+      "result": {
+        "metric_name": "Earnings difference controlling for selectivity",
+        "metric_value": -286.3187871363152,
+        "p_value": 0.7393590648210466,
+        "n": 1575,
+        "assumptions": [
+          "Filtered dataset to include only 'private nonprofit' and 'public' ownership types.",
+          "Skipped rows missing ownership, median_earnings, or selectivity.",
+          "Used OLS regression to calculate the earnings difference (private nonprofit minus public) controlling for selectivity as a categorical covariate.",
+          "Used degrees of freedom accounting for the added control variables."
+        ],
+        "conclusion": "The data do not show a clear answer. The earnings difference controlling for selectivity is -286.3 and is not statistically significant."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Filter for private nonprofit and public colleges\n    sub_df = df[df[\"ownership\"].isin([\"private nonprofit\", \"public\"])].copy()\n\n    # Drop rows missing ownership, median_earnings, or selectivity (needed for control)\n    sub_df = sub_df.dropna(subset=[\"ownership\", \"median_earnings\", \"selectivity\"])\n\n    n = int(len(sub_df))\n\n    # Control for 'selectivity' using ordinary least squares via design matrices / numpy / scipy.linalg.lstsq\n    # Create indicator for private nonprofit (1 = private nonprofit, 0 = public)\n    sub_df[\"is_private\"] = (sub_df[\"ownership\"] == \"private nonprofit\").astype(int)\n\n    # One-hot encode selectivity categories\n    selectivity_dummies = pd.get_dummies(sub_df[\"selectivity\"], drop_first=True, dtype=float)\n\n    # Design matrix X: intercept, is_private, and selectivity dummies\n    X = pd.concat([pd.Series(1.0, index=sub_df.index, name=\"intercept\"), sub_df[\"is_private\"], selectivity_dummies], axis=1)\n    y = sub_df[\"median_earnings\"]\n\n    X_mat = X.to_numpy()\n    y_mat = y.to_numpy()\n\n    # Solve OLS: beta = (X^T X)^(-1) X^T y\n    beta, residuals, rank, s = np.linalg.lstsq(X_mat, y_mat, rcond=None)\n\n    # Coefficient for is_private is the second element (index 1)\n    metric_value = float(beta[1])\n\n    # Calculate p-value for the is_private coefficient\n    # Residual variance estimate s2 = RSS / (n - p)\n    p = X_mat.shape[1]\n    df_resid = n - p\n    y_pred = X_mat @ beta\n    rss = np.sum((y_mat - y_pred) ** 2)\n    s2 = rss / df_resid\n\n    # Covariance matrix of coefficients: s2 *inv(X^T X)\n    xtx_inv = np.linalg.inv(X_mat.T @ X_mat)\n    var_beta = s2 * xtx_inv\n    se_is_private = np.sqrt(var_beta[1, 1])\n\n    t_stat = metric_value / se_is_private\n    p_value = float(2 * (1 - stats.t.cdf(np.abs(t_stat), df=df_resid)))\n\n    metric_name = \"Earnings difference controlling for selectivity\"\n\n    assumptions = [\n        \"Filtered dataset to include only 'private nonprofit' and 'public' ownership types.\",\n        \"Skipped rows missing ownership, median_earnings, or selectivity.\",\n        \"Used OLS regression to calculate the earnings difference (private nonprofit minus public) controlling for selectivity as a categorical covariate.\",\n        \"Used degrees of freedom accounting for the added control variables.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    \n    private_earnings = sub_df[sub_df[\"ownership\"] == \"private nonprofit\"][\"median_earnings\"]\n    public_earnings = sub_df[sub_df[\"ownership\"] == \"public\"][\"median_earnings\"]\n\n    ax.boxplot([public_earnings, private_earnings], labels=[\"Public\", \"Private Nonprofit\"])\n    ax.set_ylabel(\"Median Earnings ($)\")\n    ax.set_title(\"Median Earnings by College Ownership (Controlled for Selectivity)\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.tight_layout()\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-220225-2/script.py",
+        "chimney/20261208-220225-2/result.json",
+        "chimney/20261208-220225-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

@@ -60,7 +60,11 @@ class Detect(unittest.TestCase):
         self.assertEqual(len(apply(fork, df)), 19)
 
     def test_unused_columns_only_matter_as_confounders(self):
-        df = pd.DataFrame({"x": range(1, 21), "y": range(1, 21), "g": ["a", "b"] * 10, "z": [*range(1, 20), 500]})
+        df = pd.DataFrame({"x": range(1, 21), "y": range(1, 21), "g": ["a", "b"] * 10, "z": [11, 2, 19, 8, 15, 4, 17, 6, 13, 500, 1, 12, 9, 20, 3, 16, 5, 18, 7, 14]})
+        self.assertEqual(self.kinds(df), ["confounder"])
+
+    def test_related_unused_number_is_a_confounder(self):
+        df = pd.DataFrame({"x": range(1, 21), "y": range(1, 21), "z": range(20, 0, -1)})
         self.assertEqual(self.kinds(df), ["confounder"])
 
 
