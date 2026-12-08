@@ -17,8 +17,8 @@ import matplotlib.pyplot as plt
 from scipy import stats
 out = os.environ["OUT_DIR"]
 df = pd.read_csv(os.environ["CSV_PATH"])
-r = stats.linregress(df["讀書時數"], df["成績"])
-plt.scatter(df["讀書時數"], df["成績"]); plt.xlabel("Hours"); plt.ylabel("Score")
+r = stats.linregress(df["study_hours"], df["score"])
+plt.scatter(df["study_hours"], df["score"]); plt.xlabel("Hours"); plt.ylabel("Score")
 plt.savefig(f"{out}/chart.png")
 res = {"metric_name": "slope",
        "metric_value": float(r.slope), "p_value": float(r.pvalue), "n": len(df), "assumptions": ["保留所有資料列"]}
@@ -58,7 +58,7 @@ if not real:
     import pandas as pd
 
     df = pd.read_csv(ROOT / "data/sample.csv")
-    expected = df["讀書時數"].cov(df["成績"]) / df["讀書時數"].var()
+    expected = df["study_hours"].cov(df["score"]) / df["study_hours"].var()
     assert abs(res["result"]["metric_value"] - expected) < 1e-9, "slope differs from local pandas"
     assert len(res["attempts"]) == 2 and "KeyError" in llm.prompts[1], "the error was not fed back"
     print("slope matches local pandas:", round(expected, 4))
