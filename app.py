@@ -1,5 +1,6 @@
 """streamlit run app.py"""
 import hashlib
+import time
 from html import escape
 from pathlib import Path
 
@@ -8,6 +9,7 @@ import streamlit as st
 from santa import forks as fk
 from santa import scene, sleigh
 from santa.engine import CACHE
+from santa.job import Job, rehearse
 
 ROOT = Path(__file__).resolve().parent
 UPLOAD = "Upload my own CSV"
@@ -158,17 +160,54 @@ def friendly(e):
         st.code(f"{type(e).__name__}: {e}"[:1500])
 
 
+santa_live = st.components.v2.component("santa_live", html='<div class="live"></div>', css=scene.LIVE_CSS, js=scene.LIVE_JS)
+
+
+@st.fragment(run_every=0.6)
+def watch():
+    """Redraws only itself while a job runs, then hands over to the page."""
+    job = st.session_state.get("job")
+    if not job:
+        return
+    seconds = int((job.ended or time.time()) - job.started)
+    santa_live(key="santa_live", data=scene.live_data(job, max(len(job.chimneys()), 2), f"{seconds // 60}:{seconds % 60:02d}"))
+    if job.over():
+        del st.session_state["job"]
+        if job.error:
+            st.session_state.job_error = job.error
+        elif job.kind == "scout":
+            st.session_state.plan = job.result
+        else:
+            st.session_state.go_to = job.result["run_id"]
+        st.rerun()
+
+
+def start(job):
+    st.session_state.pop("job_error", None)
+    st.session_state.job = job.start()
+    st.rerun()
+
+
 def new_ride():
-    st.html('<p class="lede">An AI analyst quietly makes choices for you, like what to do with outliers. One small choice can '
-            "flip the answer. Santa tries each choice down its own chimney, so you can see which ones matter.</p>")
-    source = st.radio("Data", [*SAMPLES, UPLOAD], horizontal=True)
+    job = st.session_state.get("job")
+    busy = job is not None
+    if busy:
+        watch()
+        if job.kind == "preview":
+            return
+    else:
+        st.html('<p class="lede">An AI analyst quietly makes choices for you, like what to do with outliers. One small choice can '
+                "flip the answer. Santa tries each choice down its own chimney, so you can see which ones matter.</p>")
+    if "job_error" in st.session_state:
+        friendly(st.session_state.job_error)
+    source = st.radio("Data", [*SAMPLES, UPLOAD], horizontal=True, key="source", disabled=busy)
     up = None
     if source == UPLOAD:
-        up = st.file_uploader("CSV file", type="csv")
+        up = st.file_uploader("CSV file", type="csv", key="upload", disabled=busy)
         st.caption("Use public or anonymous data: the column names and first rows go to Google's free Gemini tier, "
                    "which may use them to improve its products.")
     sample, example = SAMPLES.get(source, (None, ""))
-    question = st.text_input("Your question, in any language", placeholder=example).strip() or example
+    question = st.text_input("Your question, in any language", placeholder=example, key="question", disabled=busy).strip() or example
     if up:
         data = up.getvalue()
         csv = CACHE / "uploads" / f"{hashlib.sha256(data).hexdigest()[:12]}-{sleigh.safe_name(up.name)}"
@@ -177,33 +216,25 @@ def new_ride():
     else:
         csv = ROOT / "data" / sample if sample else None
 
-    if st.button("Scout the chimneys", type="primary", disabled=not (question and csv)):
+    if st.button("Scout the chimneys", type="primary", disabled=busy or not (question and csv)):
         st.session_state.pop("plan", None)
-        try:
-            with st.spinner("Reading the data and finding choices that could change the answer. This can take a few minutes."):
-                st.session_state.plan = {"csv": str(csv), "question": question, **sleigh.plan(csv, question)}
-        except Exception as e:
-            friendly(e)
+        start(Job("scout", [("main", "Main chimney")], note="Santa is scouting. A busy AI model can take a few minutes.",
+                  work=lambda progress: {"csv": str(csv), "question": question, **sleigh.plan(csv, question, progress=progress)}))
 
     planned = st.session_state.get("plan")
     if not planned or (planned["csv"], planned["question"]) != (str(csv), question):
         return
     st.subheader("Which chimneys should Santa try?")
-    run_id, ids = planned["baseline"]["run_id"], []
+    run_id, chosen = planned["baseline"]["run_id"], []
     if not planned["options"]:
         st.info("Santa found no risky choices in this data, so there is only the main chimney.")
     for o in planned["options"]:
-        if st.checkbox(f"**{o['fork']['label']}**: {o['reason']}", value=o["picked"], key=f"{run_id}-{o['fork']['id']}"):
-            ids.append(o["fork"]["id"])
-    if st.button("Send the sleigh 🛷", type="primary"):
-        try:
-            with st.spinner("Going down the chimneys. This can take a few minutes."):
-                report = sleigh.ride(planned, csv, ids)
-        except Exception as e:
-            friendly(e)
-            return
-        st.session_state.go_to = report["run_id"]
-        st.rerun()
+        if st.checkbox(f"**{o['fork']['label']}**: {o['reason']}", value=o["picked"], key=f"{run_id}-{o['fork']['id']}", disabled=busy):
+            chosen.append((o["fork"]["id"], o["fork"]["label"]))
+    if st.button("Send the sleigh 🛷", type="primary", disabled=busy):
+        ids = [i for i, _ in chosen]
+        start(Job("send", [("main", "Main chimney"), *chosen], note="The deeper Santa gets, the closer that chimney is to an answer.",
+                  work=lambda progress: sleigh.ride(planned, csv, ids, progress=progress)))
 
 
 st.title("🎅 Santa's Forks")
@@ -217,6 +248,13 @@ with st.sidebar:
     st.header("Sleigh rides")
     current = st.radio("Sleigh rides", [NEW, *reports], key="ride", label_visibility="collapsed",
                        format_func=lambda k: "➕ New ride" if k == NEW else reports[k]["question"])
+    if current != NEW and not st.session_state.get("job") and reports[current]["paths"]:
+        st.divider()
+        if st.button("Preview the wait", help="Acts out this saved ride in about 20 seconds. Nothing is sent to Gemini or Archil."):
+            r = reports[current]
+            titles = [(p["fork"]["id"], p["fork"]["label"]) for p in r["paths"] if p["status"] == "ok"]
+            st.session_state.go_to = NEW
+            start(Job("preview", [("main", "Main chimney"), *titles], rehearse(r), note="Preview of a saved ride, sped up."))
 if current == NEW:
     new_ride()
 else:

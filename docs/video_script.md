@@ -7,6 +7,7 @@ Target length: about 2 minutes 35 seconds. Say the English aloud; the Chinese is
 1. 在 PowerShell 執行 `cd D:\santas-forks; .venv\Scripts\streamlit run app.py`，打開 http://localhost:8501
 2. 瀏覽器按 F11 全螢幕，視窗至少 1440 像素寬，確認四個煙囪排成一列
 3. 錄影時只點左邊存好的結果，**不要按 Scout 或 Send**，Gemini 塞車會卡住
+   想錄 Santa 卡在煙囪的等待動畫，就在存好的結果頁按左邊的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
 4. 不要錄到 `.env`、終端機或 API key 的頁面
 5. 先練一次計時，超過 3 分鐘就刪掉標了「可刪」的句子
 

@@ -83,7 +83,7 @@ def run_script(client, out: str, code: str, csv_key: str, prep: str | None = Non
     return result, error
 
 
-def analyze(csv_path, question: str, *, client=None, llm=None, use_cache=True) -> dict:
+def analyze(csv_path, question: str, *, client=None, llm=None, use_cache=True, progress=lambda *_: None) -> dict:
     client = client or ArchilClient()
     llm = llm or GeminiLLM()
     csv_text = load_csv_text(csv_path)
@@ -104,10 +104,13 @@ def analyze(csv_path, question: str, *, client=None, llm=None, use_cache=True) -
     for attempt in range(1, MAX_RETRIES + 2):
         # Each attempt has its own folder, so a failed try never leaves files in the final result.
         out = f"runs/{run_id}/attempt-{attempt}"
+        progress("main", "fixing" if failed else "writing")
         code = write_script(llm, info, question, failed)
+        progress("main", "running")
         result, error = run_script(client, out, code, csv_key)
         attempts.append({"attempt": attempt, "dir": out, "error": error})
         if result:
+            progress("main", "concluding")
             result["conclusion"] = write_conclusion(llm, question, result)
             final = {"run_id": run_id, "question": question, "csv_key": csv_key, "result": result, "code": code,
                      "chart_key": f"{out}/chart.png", "attempts": attempts}

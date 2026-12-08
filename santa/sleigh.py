@@ -53,14 +53,16 @@ def chart_path(run_id: str, path_id: str):
     return None
 
 
-def plan(csv_path, question: str, *, client=None, llm=None) -> dict:
+def plan(csv_path, question: str, *, client=None, llm=None, progress=lambda *_: None) -> dict:
+    """progress(chimney id, stage, face) is called as work moves on; see job.py."""
     client = client or ArchilClient()
     llm = llm or GeminiLLM()
-    base = analyze(csv_path, question, client=client, llm=llm)
+    base = analyze(csv_path, question, client=client, llm=llm, progress=progress)
     run_id = base["run_id"]
     cache_file = CACHE / f"plan-{run_id}.json"
     if cache_file.exists():
         return json.loads(cache_file.read_text("utf-8"))
+    progress("main", "scouting")
     df = pd.read_csv(io.StringIO(load_csv_text(csv_path)))
     forks = fk.detect(df, base["code"])
     picked = {f.id: reason for f, reason in fk.choose(llm, question, forks)}
@@ -72,20 +74,24 @@ def plan(csv_path, question: str, *, client=None, llm=None) -> dict:
     return result
 
 
-def run_path(fork, client, llm, base, info) -> dict:
+def run_path(fork, client, llm, base, info, progress) -> dict:
     """The baseline's own script runs on changed data, so the choice is the only difference.
     Only a confounder needs a changed script."""
     prep = fk.prep_script(fork) if fork.prep else None
     code, error, attempts = base["code"], None, 1
     if prep is None:
+        progress(fork.id, "writing")
         code = control_for(llm, info, base["question"], base["code"], fork.column)
         attempts += MAX_RETRIES
     for i in range(attempts):
         if i:
+            progress(fork.id, "fixing")
             code = control_for(llm, info, base["question"], base["code"], fork.column, (code, error))
         out = f"{OUT}/{datetime.now():%Y%m%d-%H%M%S}-{i + 1}"  # a reused branch keeps its earlier tries
+        progress(fork.id, "running")
         result, error = run_script(client, out, code, base["csv_key"], prep)
         if result:
+            progress(fork.id, "concluding")
             result["conclusion"] = write_conclusion(llm, base["question"], result)
             save(CACHE / "charts" / f"{base['run_id']}-{fork.id}.png", client.read(f"{out}/chart.png"))
             names = ["prep.py", "input.csv"] if prep else []
@@ -94,7 +100,7 @@ def run_path(fork, client, llm, base, info) -> dict:
     return {"status": "failed", "error": error}
 
 
-def ride(planned: dict, csv_path, ids=None, *, client=None, llm=None) -> dict:
+def ride(planned: dict, csv_path, ids=None, *, client=None, llm=None, progress=lambda *_: None) -> dict:
     """ids: which options to run; None means the suggested ones."""
     base, run_id = planned["baseline"], planned["baseline"]["run_id"]
     chosen = [o for o in planned["options"] if (o["picked"] if ids is None else o["fork"]["id"] in ids)]
@@ -103,9 +109,19 @@ def ride(planned: dict, csv_path, ids=None, *, client=None, llm=None) -> dict:
     def done_file(o):
         return CACHE / "paths" / f"{run_id}-{o['fork']['id']}.json"
 
+    def arrived(entry):
+        face = "same" if fk.compare(base["result"], entry["result"]) == "same" else "coal"
+        progress(entry["fork"]["id"], "done", face)
+
     todo = [o for o in chosen if not done_file(o).exists()]
+    progress("main", "done", "main")
+    for o in chosen:
+        if o not in todo:
+            arrived(json.loads(done_file(o).read_text("utf-8")))
     fresh = {}
     if todo:
+        for o in todo:
+            progress(o["fork"]["id"], "branch")
         client = client or ArchilClient()
         llm = llm or GeminiLLM()
         if not recorded(checkpoint):  # later rides from this baseline reuse it
@@ -125,11 +141,14 @@ def ride(planned: dict, csv_path, ids=None, *, client=None, llm=None) -> dict:
                     b = client.disk.create_branch(entry["branch"], checkpoint)
                     record(kind="branch", name=entry["branch"], disk=b.filesystem_id, checkpoint=checkpoint)
                 entry["branch_disk"] = b.filesystem_id
-                entry.update(run_path(fork, ArchilClient(b.filesystem_id), llm, base, info))
+                entry.update(run_path(fork, ArchilClient(b.filesystem_id), llm, base, info, progress))
             except Exception as e:  # one blocked chimney must not stop the sleigh
                 entry.update(status="failed", error=f"{type(e).__name__}: {e}")
             if entry["status"] == "ok":  # a failed path deserves another try next time
                 save(done_file(o), entry)
+                arrived(entry)
+            else:
+                progress(fork.id, "failed")
             return entry
 
         with ThreadPoolExecutor(min(len(todo), 4)) as pool:
