@@ -67,7 +67,7 @@ def detect(df: pd.DataFrame, code: str) -> list[Fork]:
             lo, hi = float(q1 - 1.5 * (q3 - q1)), float(q3 + 1.5 * (q3 - q1))
             far = s[(s < lo) | (s > hi)]
             n_out = len(far)
-            scale_end = n_out > 2 and far.nunique() == 1  # many rows on one value: the end of a rating scale
+            scale_end = n_out > 2 and far.nunique() == 1 and q1 - 3 * (q3 - q1) <= far.iloc[0] <= q3 + 3 * (q3 - q1)  # the end of a rating scale, not a code like -999
             if 0 < n_out <= MAX_OUTLIER_SHARE * len(s) and not scale_end:
                 add("outliers", col, f"Drop {col} outliers", f"{n_out} {'row' if n_out == 1 else 'rows'} outside {lo:.4g} to {hi:.4g}",
                     f"df = df[df[{name}].isna() | df[{name}].between({lo!r}, {hi!r})]")

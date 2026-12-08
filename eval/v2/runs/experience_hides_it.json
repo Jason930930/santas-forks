@@ -1,0 +1,197 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "output",
+        "label": "Drop output outliers",
+        "why": "1 row outside 41.96 to 91.67",
+        "prep": "df = df[df['output'].isna() | df['output'].between(41.958749999999995, 91.66875)]"
+      },
+      "reason": "Dropping only one outlier is unlikely to change the overall result.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "office",
+        "label": "Control for office",
+        "why": "office has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "office has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "team",
+        "label": "Control for team",
+        "why": "team has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Team differences can create spurious relationships with course completion.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "years_experience",
+        "label": "Control for years_experience",
+        "why": "years_experience moves with output (rank correlation +0.43)",
+        "prep": ""
+      },
+      "reason": "Strong correlation with output makes it a major potential confounder.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-000422-2fddc2",
+  "question": "Is output different for people who took the course?",
+  "checkpoint": "cp-20261209-000422-2fddc2",
+  "baseline": {
+    "run_id": "20261209-000422-2fddc2",
+    "question": "Is output different for people who took the course?",
+    "csv_key": "data/b91e1f448951baaa.csv",
+    "result": {
+      "metric_name": "Output difference (yes minus no)",
+      "metric_value": 1.8186888586956655,
+      "p_value": 0.35808617514795515,
+      "n": 110,
+      "assumptions": [
+        "Used Welch's t-test for independent samples",
+        "Skipped rows missing took_course or output",
+        "Difference calculated as mean(took_course=yes) minus mean(took_course=no)"
+      ],
+      "conclusion": "The data do not show a clear answer because the output difference of 1.819 with 110 rows was not statistically significant at 0.05, with a p-value of 0.358."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Variables needed: took_course, output\n# Skip rows missing these values\nneeded_cols = [\"took_course\", \"output\"]\ndf_clean = df.dropna(subset=needed_cols).copy()\n\n# Split into two groups based on took_course\n# We need to handle the two distinct values present in took_course\ngroups = df_clean[\"took_course\"].unique()\nif len(groups) == 2:\n    group_yes = df_clean[df_clean[\"took_course\"] == \"yes\"][\"output\"]\n    group_no = df_clean[df_clean[\"took_course\"] == \"no\"][\"output\"]\nelse:\n    # Fallback just in case, though schema says 2 distinct\n    group_yes = pd.Series(dtype=float)\n    group_no = pd.Series(dtype=float)\n\n# Perform Independent t-test (Welch's t-test)\nt_stat, p_value = stats.ttest_ind(group_yes, group_no, equal_var=False)\n\n# Metric value: difference in means (mean of 'yes' minus mean of 'no')\nmean_diff = float(group_yes.mean() - group_no.mean())\nn_used = int(len(df_clean))\n\n# Prepare assumptions\nassumptions = [\n    \"Used Welch's t-test for independent samples\",\n    \"Skipped rows missing took_course or output\",\n    \"Difference calculated as mean(took_course=yes) minus mean(took_course=no)\"\n]\n\nresult = {\n    \"metric_name\": \"Output difference (yes minus no)\",\n    \"metric_value\": mean_diff,\n    \"p_value\": float(p_value),\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart.png\nplt.figure(figsize=(6, 4))\ndf_clean.boxplot(column=\"output\", by=\"took_course\", grid=False)\nplt.title(\"Output by Course Attendance\")\nplt.suptitle(\"\")  # Remove default pandas suptitle\nplt.xlabel(\"Took Course\")\nplt.ylabel(\"Output\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+    "chart_key": "runs/20261209-000422-2fddc2/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-000422-2fddc2/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "output",
+        "label": "Drop output outliers",
+        "why": "1 row outside 41.96 to 91.67",
+        "prep": "df = df[df['output'].isna() | df['output'].between(41.958749999999995, 91.66875)]"
+      },
+      "reason": "Dropping only one outlier is unlikely to change the overall result.",
+      "branch": "20261209-000422-2fddc2-outliers1",
+      "branch_disk": "dsk-000000000027f14b",
+      "status": "ok",
+      "result": {
+        "metric_name": "Output difference (yes minus no)",
+        "metric_value": 1.209906250000003,
+        "p_value": 0.5253393293879137,
+        "n": 109,
+        "assumptions": [
+          "Used Welch's t-test for independent samples",
+          "Skipped rows missing took_course or output",
+          "Difference calculated as mean(took_course=yes) minus mean(took_course=no)"
+        ],
+        "conclusion": "The output difference for people who took the course is 1.21, but because the result is not significant with a p-value of 0.525, the data do not show a clear answer."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Variables needed: took_course, output\n# Skip rows missing these values\nneeded_cols = [\"took_course\", \"output\"]\ndf_clean = df.dropna(subset=needed_cols).copy()\n\n# Split into two groups based on took_course\n# We need to handle the two distinct values present in took_course\ngroups = df_clean[\"took_course\"].unique()\nif len(groups) == 2:\n    group_yes = df_clean[df_clean[\"took_course\"] == \"yes\"][\"output\"]\n    group_no = df_clean[df_clean[\"took_course\"] == \"no\"][\"output\"]\nelse:\n    # Fallback just in case, though schema says 2 distinct\n    group_yes = pd.Series(dtype=float)\n    group_no = pd.Series(dtype=float)\n\n# Perform Independent t-test (Welch's t-test)\nt_stat, p_value = stats.ttest_ind(group_yes, group_no, equal_var=False)\n\n# Metric value: difference in means (mean of 'yes' minus mean of 'no')\nmean_diff = float(group_yes.mean() - group_no.mean())\nn_used = int(len(df_clean))\n\n# Prepare assumptions\nassumptions = [\n    \"Used Welch's t-test for independent samples\",\n    \"Skipped rows missing took_course or output\",\n    \"Difference calculated as mean(took_course=yes) minus mean(took_course=no)\"\n]\n\nresult = {\n    \"metric_name\": \"Output difference (yes minus no)\",\n    \"metric_value\": mean_diff,\n    \"p_value\": float(p_value),\n    \"n\": n_used,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart.png\nplt.figure(figsize=(6, 4))\ndf_clean.boxplot(column=\"output\", by=\"took_course\", grid=False)\nplt.title(\"Output by Course Attendance\")\nplt.suptitle(\"\")  # Remove default pandas suptitle\nplt.xlabel(\"Took Course\")\nplt.ylabel(\"Output\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000439-1/prep.py",
+        "chimney/20261209-000439-1/input.csv",
+        "chimney/20261209-000439-1/script.py",
+        "chimney/20261209-000439-1/result.json",
+        "chimney/20261209-000439-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "team",
+        "label": "Control for team",
+        "why": "team has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Team differences can create spurious relationships with course completion.",
+      "branch": "20261209-000422-2fddc2-confounder2",
+      "branch_disk": "dsk-000000000027f14c",
+      "status": "ok",
+      "result": {
+        "metric_name": "Adjusted output difference (yes minus no)",
+        "metric_value": 1.7705436980453677,
+        "p_value": 0.36768914783115725,
+        "n": 110,
+        "assumptions": [
+          "Used OLS linear regression controlling for team via dummy variables",
+          "Skipped rows missing took_course, output, or team",
+          "Difference calculated as adjusted mean(took_course=yes) minus mean(took_course=no)"
+        ],
+        "conclusion": "Based on the adjusted output difference of 1.771 with a p-value of 0.368, the result is not statistically significant, so the data do not show a clear answer."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Variables needed: took_course, output, team\nneeded_cols = [\"took_course\", \"output\", \"team\"]\ndf_clean = df.dropna(subset=needed_cols).copy()\n\n# Create dummy variables for 'team' (k-1 dummies) and 'took_course'\n# took_course: yes = 1, no = 0\ndf_clean[\"took_course_bin\"] = (df_clean[\"took_course\"] == \"yes\").astype(int)\n\n# One-hot encode team using drop_first=True to avoid collinearity\nteam_dummies = pd.get_dummies(df_clean[\"team\"], prefix=\"team\", drop_first=True, dtype=float)\n\n# Prepare design matrix X and response Y for multiple linear regression: Y = X * beta\nX = pd.DataFrame({\"intercept\": 1.0, \"took_course\": df_clean[\"took_course_bin\"]})\nfor col in team_dummies.columns:\n    X[col] = team_dummies[col].values\n\nY = df_clean[\"output\"].values\n\n# Fit OLS via normal equations / lstsq: beta = (X^T X)^(-1) X^T Y\nX_mat = X.to_numpy()\nbeta, residuals, rank, s = np.linalg.lstsq(X_mat, Y, rcond=None)\n\n# Extract coefficient for took_course (index 1)\nmetric_value = float(beta[1])\n\n# Calculate p-value for took_course coefficient using t-distribution\nn = int(X_mat.shape[0])\nk = int(X_mat.shape[1])  # number of parameters including intercept\ndof = n - k\n\n# Residual variance\nif residuals.size > 0:\n    rss = residuals[0]\nelse:\n    rss = np.sum((Y - X_mat @ beta) ** 2)\n\nmse = rss / dof\n# Covariance matrix of coefficients: mse * (X^T X)^(-1)\nxtx_inv = np.linalg.inv(X_mat.T @ X_mat)\nvar_beta = mse * xtx_inv\nse_took_course = np.sqrt(var_beta[1, 1])\n\nt_stat = metric_value / se_took_course\np_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df=dof)))\n\nassumptions = [\n    \"Used OLS linear regression controlling for team via dummy variables\",\n    \"Skipped rows missing took_course, output, or team\",\n    \"Difference calculated as adjusted mean(took_course=yes) minus mean(took_course=no)\"\n]\n\nresult = {\n    \"metric_name\": \"Adjusted output difference (yes minus no)\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart.png\nplt.figure(figsize=(6, 4))\ndf_clean.boxplot(column=\"output\", by=[\"team\", \"took_course\"], grid=False, rot=45)\nplt.title(\"Output by Course Attendance and Team\")\nplt.suptitle(\"\")  # Remove default pandas suptitle\nplt.xlabel(\"Team and Took Course\")\nplt.ylabel(\"Output\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000512-2/script.py",
+        "chimney/20261209-000512-2/result.json",
+        "chimney/20261209-000512-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "years_experience",
+        "label": "Control for years_experience",
+        "why": "years_experience moves with output (rank correlation +0.43)",
+        "prep": ""
+      },
+      "reason": "Strong correlation with output makes it a major potential confounder.",
+      "branch": "20261209-000422-2fddc2-confounder3",
+      "branch_disk": "dsk-000000000027f14d",
+      "status": "ok",
+      "result": {
+        "metric_name": "Adjusted output difference (yes minus no)",
+        "metric_value": 16.18655022339517,
+        "p_value": 3.4414693317330602e-12,
+        "n": 110,
+        "assumptions": [
+          "Skipped rows missing took_course, output, or years_experience",
+          "Used OLS regression controlling for years_experience",
+          "Difference calculated as regression coefficient for took_course (yes vs no)"
+        ],
+        "conclusion": "The adjusted output difference for people who took the course is 16.19 higher, which is statistically significant with a p-value of less than 0.001 based on 110 rows used."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Variables needed: took_course, output, years_experience\n# Skip rows missing these values\nneeded_cols = [\"took_course\", \"output\", \"years_experience\"]\ndf_clean = df.dropna(subset=needed_cols).copy()\n\n# Encode took_course as binary indicator: yes=1, no=0\ndf_clean[\"took_course_bin\"] = (df_clean[\"took_course\"] == \"yes\").astype(int)\n\n# Prepare design matrix X for OLS regression controlling for years_experience\n# Model: output = beta_0 + beta_1 * took_course_bin + beta_2 * years_experience\nX = np.column_stack([\n    np.ones(len(df_clean)),\n    df_clean[\"took_course_bin\"].values,\n    df_clean[\"years_experience\"].values\n])\ny = df_clean[\"output\"].values\n\n# Solve OLS coefficients: (X^T X)^-1 X^T y\nbeta, residuals, rank, s = np.linalg.lstsq(X, y, rcond=None)\n\n# beta[1] is the adjusted difference (effect of took_course controlling for years_experience)\nmetric_value = float(beta[1])\n\n# Calculate p-value for beta[1] using t-distribution with n - p degrees of degrees of freedom\nn = len(df_clean)\np = X.shape[1]  # number of parameters (intercept + took_course + years_experience)\ndf_resid = n - p\n\n# Standard errors of coefficients\ny_pred = X @ beta\nresid = y - y_pred\nresidual_variance = np.sum(resid ** 2) / df_resid\ncov_matrix = residual_variance * np.linalg.inv(X.T @ X)\nse = np.sqrt(np.diagonal(cov_matrix))\n\nt_stat = beta[1] / se[1]\np_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df_resid)))\n\nassumptions = [\n    \"Skipped rows missing took_course, output, or years_experience\",\n    \"Used OLS regression controlling for years_experience\",\n    \"Difference calculated as regression coefficient for took_course (yes vs no)\"\n]\n\nresult = {\n    \"metric_name\": \"Adjusted output difference (yes minus no)\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": int(n),\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart.png (Scatter plot showing relationship with years_experience colored by course)\nplt.figure(figsize=(6, 4))\nfor val, group in df_clean.groupby(\"took_course\"):\n    plt.scatter(group[\"years_experience\"], group[\"output\"], label=f\"Took course: {val}\", alpha=0.7)\n\n# Plot regression trend lines for each group\n# We can compute simple group fits for visualization\nfor val, color in [(\"no\", \"tab:blue\"), (\"yes\", \"tab:orange\")]:\n    sub = df_clean[df_clean[\"took_course\"] == val]\n    if len(sub) > 1:\n        m, b = np.polyfit(sub[\"years_experience\"], sub[\"output\"], 1)\n        x_vals = np.array([sub[\"years_experience\"].min(), sub[\"years_experience\"].max()])\n        plt.plot(x_vals, m * x_vals + b, color=color, linestyle=\"--\")\n\nplt.title(\"Output vs Years Experience by Course\")\nplt.xlabel(\"Years Experience\")\nplt.ylabel(\"Output\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000442-1/script.py",
+        "chimney/20261209-000442-1/result.json",
+        "chimney/20261209-000442-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

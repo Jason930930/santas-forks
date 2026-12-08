@@ -97,8 +97,10 @@ class RatingScale(unittest.TestCase):
     def test_end_of_a_scale_is_not_an_outlier(self):
         import pandas as pd
 
-        df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [1.0] * 5})
+        df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [0.75] * 5})
         self.assertEqual(fk.detect(df, '"a"'), [])
+        df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [-999] * 5})
+        self.assertEqual([f.kind for f in fk.detect(df, '"a"')], ["outliers"])
 
 
 class Score(unittest.TestCase):

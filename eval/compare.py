@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from run_eval import HERE, grade
+from self_check import final
 
 KINDS = {"missing": "impute"}
 
@@ -33,7 +34,8 @@ def main():
         for name, c in cases.items():
             s, a = load(base / "runs" / f"{name}.json"), load(base / "self_check" / f"{name}.json")
             models |= set((s or {}).get("models", [])) | set((a or {}).get("models", []))
-            g, m = s and grade(c, s), a and mark(c, a["answer"])
+            # The first version of final() rejected a right answer for one extra brace, so read the last reply again.
+            g, m = s and grade(c, s), a and mark(c, a["answer"] or final(a["log"][-1]["reply"]))
             n["santa_run"] += bool(s)
             n["ai_run"] += bool(a)
             if c["kind"] == "trap":

@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "blood_type",
+        "label": "Control for blood_type",
+        "why": "blood_type has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "blood_type has 3 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "smoker",
+        "label": "Control for smoker",
+        "why": "smoker has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "smoker has 2 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "age_group",
+        "label": "Control for age_group",
+        "why": "age_group has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "age_group has 3 groups and may affect the answer",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-000317-4ed24b",
+  "question": "Is more exercise linked to higher cholesterol?",
+  "checkpoint": "cp-20261209-000317-4ed24b",
+  "baseline": {
+    "run_id": "20261209-000317-4ed24b",
+    "question": "Is more exercise linked to higher cholesterol?",
+    "csv_key": "data/9c17ddd7f261e2b3.csv",
+    "result": {
+      "metric_name": "exercise and cholesterol correlation",
+      "metric_value": 0.6599919597646082,
+      "p_value": 2.42708027918672e-16,
+      "n": 120,
+      "assumptions": [
+        "Used Pearson correlation to measure the linear link between exercise hours and cholesterol",
+        "Skipped rows with missing values in exercise_hours or cholesterol"
+      ],
+      "conclusion": "Yes, more exercise is linked to higher cholesterol based on a positive correlation of 0.66, which is statistically significant with p < 0.001 using 120 rows. However, this correlation does not prove that more exercise causes higher cholesterol."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed\nx_col = \"exercise_hours\"\ny_col = \"cholesterol\"\n\n# Drop rows missing either required value\ndf_clean = df.dropna(subset=[x_col, y_col])\nn_rows = int(len(df_clean))\n\nx = df_clean[x_col].astype(float)\ny = df_clean[y_col].astype(float)\n\n# Compute Pearson correlation coefficient and p-value\ncorrelation, p_value = stats.pearsonr(x, y)\n\n# Prepare JSON outputs\nmetric_name = \"exercise and cholesterol correlation\"\nmetric_value = float(correlation)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used Pearson correlation to measure the linear link between exercise hours and cholesterol\",\n    \"Skipped rows with missing values in exercise_hours or cholesterol\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x, y, alpha=0.7, edgecolor='k')\n\n# Add trend line\nm, b = np.polyfit(x, y, 1)\nax.plot(x, m*x + b, color='red', label=f'Trendline (slope={m:.2f})')\n\nax.set_xlabel(\"Exercise Hours\")\nax.set_ylabel(\"Cholesterol\")\nax.set_title(\"Exercise Hours vs Cholesterol\")\nax.legend()\nax.grid(True, linestyle='--', alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches='tight')\nplt.close()\n",
+    "chart_key": "runs/20261209-000317-4ed24b/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-000317-4ed24b/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "blood_type",
+        "label": "Control for blood_type",
+        "why": "blood_type has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "blood_type has 3 groups and may affect the answer",
+      "branch": "20261209-000317-4ed24b-confounder1",
+      "branch_disk": "dsk-000000000027f19b",
+      "status": "ok",
+      "result": {
+        "metric_name": "exercise and cholesterol partial correlation",
+        "metric_value": 0.6647774833967184,
+        "p_value": 2.220446049250313e-16,
+        "n": 120,
+        "assumptions": [
+          "Used partial correlation to measure the linear link between exercise hours and cholesterol controlling for blood_type",
+          "Skipped rows with missing values in exercise_hours, cholesterol, or blood_type",
+          "Converted blood_type categorical variable into dummy variables for control"
+        ],
+        "conclusion": "Yes, more exercise is linked to higher cholesterol, showing a positive partial correlation of 0.6648. This relationship is statistically significant, but the data does not prove that exercise causes higher cholesterol."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed\nx_col = \"exercise_hours\"\ny_col = \"cholesterol\"\ncontrol_col = \"blood_type\"\n\n# Drop rows missing required values including the control column\ndf_clean = df.dropna(subset=[x_col, y_col, control_col])\nn_rows = int(len(df_clean))\n\nx = df_clean[x_col].astype(float).values\ny = df_clean[y_col].astype(float).values\n\n# One-hot encode the categorical control variable 'blood_type'\nblood_dummies = pd.get_dummies(df_clean[control_col], drop_first=True, dtype=float)\n\n# Function to compute partial correlation controlling for covariates (blood_type dummies)\ndef partial_corr(x, y, covariates):\n    # Regress x on covariates and get residuals\n    X_cov = np.column_stack([np.ones(len(x)), covariates])\n    beta_x, _, _, _ = np.linalg.lstsq(X_cov, x, rcond=None)\n    res_x = x - X_cov.dot(beta_x)\n\n    # Regress y on covariates and get residuals\n    beta_y, _, _, _ = np.linalg.lstsq(X_cov, y, rcond=None)\n    res_y = y - X_cov.dot(beta_y)\n\n    # Pearson correlation of residuals\n    r, p = stats.pearsonr(res_x, res_y)\n    return r, p, res_x, res_y\n\ncovariates = blood_dummies.values\nk = covariates.shape[1]\n\npartial_correlation, p_value, res_x, res_y = partial_corr(x, y, covariates)\n\n# Degrees of freedom for partial correlation: n - 2 - k\ndf_dof = n_rows - 2 - k\nif df_dof > 0:\n    # Recalculate exact t-distribution p-value with adjusted df\n    t_stat = partial_correlation * np.sqrt(df_dof / (1 - partial_correlation**2)) if abs(partial_correlation) < 1 else np.inf\n    p_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df_dof)))\nelse:\n    p_value = 1.0\n\n# Prepare JSON outputs\nmetric_name = \"exercise and cholesterol partial correlation\"\nmetric_value = float(partial_correlation)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used partial correlation to measure the linear link between exercise hours and cholesterol controlling for blood_type\",\n    \"Skipped rows with missing values in exercise_hours, cholesterol, or blood_type\",\n    \"Converted blood_type categorical variable into dummy variables for control\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart (plotting residuals to visualize partial correlation)\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(res_x, res_y, alpha=0.7, edgecolor='k')\n\n# Add trend line on residuals\nm, b = np.polyfit(res_x, res_y, 1)\nax.plot(res_x, m*res_x + b, color='red', label=f'Trendline (slope={m:.2f})')\n\nax.set_xlabel(\"Exercise Hours (Residuals)\")\nax.set_ylabel(\"Cholesterol (Residuals)\")\nax.set_title(\"Exercise Hours vs Cholesterol (Controlling for Blood Type)\")\nax.legend()\nax.grid(True, linestyle='--', alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches='tight')\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000350-1/script.py",
+        "chimney/20261209-000350-1/result.json",
+        "chimney/20261209-000350-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "smoker",
+        "label": "Control for smoker",
+        "why": "smoker has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "smoker has 2 groups and may affect the answer",
+      "branch": "20261209-000317-4ed24b-confounder2",
+      "branch_disk": "dsk-000000000027f19a",
+      "status": "ok",
+      "result": {
+        "metric_name": "exercise and cholesterol partial correlation",
+        "metric_value": 0.6638419660794337,
+        "p_value": 2.220446049250313e-16,
+        "n": 120,
+        "assumptions": [
+          "Used partial correlation to measure the linear link between exercise hours and cholesterol controlling for smoker status",
+          "Converted smoker column to numeric dummy variable",
+          "Skipped rows with missing values in exercise_hours, cholesterol, or smoker"
+        ],
+        "conclusion": "Yes, more exercise is linked to higher cholesterol based on a partial correlation of 0.6638, which is a positive association. However, this correlation does not prove that exercise causes higher cholesterol."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed\nx_col = \"exercise_hours\"\ny_col = \"cholesterol\"\ncontrol_col = \"smoker\"\n\n# Drop rows missing any required value\ndf_clean = df.dropna(subset=[x_col, y_col, control_col])\nn_rows = int(len(df_clean))\n\nx = df_clean[x_col].astype(float).values\ny = df_clean[y_col].astype(float).values\n\n# Convert categorical control variable ('smoker') to numeric dummy variable (yes=1, no=0)\nsmoker_numeric = (df_clean[control_col].astype(str).str.lower() == \"yes\").astype(float).values\n\n# Compute partial correlation controlling for smoker status via residuals of linear regressions\n# 1. Regress y on control\nslope_y, intercept_y, _, _, _ = stats.linregress(smoker_numeric, y)\ny_res = y - (slope_y * smoker_numeric + intercept_y)\n\n# 2. Regress x on control\nslope_x, intercept_x, _, _, _ = stats.linregress(smoker_numeric, x)\nx_res = x - (slope_x * smoker_numeric + intercept_x)\n\n# 3. Pearson correlation of residuals gives the partial correlation\npartial_corr, _ = stats.pearsonr(x_res, y_res)\n\n# Degrees of freedom for partial correlation with 1 control variable: n - 2 - k (where k=1)\nk = 1\ndf_deg = n_rows - 2 - k\nif df_deg > 0:\n    t_stat = partial_corr * np.sqrt(df_deg / (1 - partial_corr**2)) if abs(partial_corr) < 1 else np.inf\n    p_value = 2 * (1 - stats.t.cdf(abs(t_stat), df_deg))\nelse:\n    p_value = np.nan\n\n# Prepare JSON outputs\nmetric_name = \"exercise and cholesterol partial correlation\"\nmetric_value = float(partial_corr)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used partial correlation to measure the linear link between exercise hours and cholesterol controlling for smoker status\",\n    \"Converted smoker column to numeric dummy variable\",\n    \"Skipped rows with missing values in exercise_hours, cholesterol, or smoker\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Color points by smoker status\nunique_smokers = df_clean[control_col].unique()\ncolors = {'yes': 'red', 'no': 'blue'}\nfor smoker_val in unique_smokers:\n    subset = df_clean[df_clean[control_col] == smoker_val]\n    ax.scatter(subset[x_col], subset[y_col], alpha=0.7, edgecolor='k', \n               label=f\"Smoker: {smoker_val}\", color=colors.get(str(smoker_val).lower(), 'green'))\n\n# Add overall trend line on residuals or raw data\nm, b = np.polyfit(x, y, 1)\nax.plot(x, m*x + b, color='black', linestyle='--', label=f'Trendline (slope={m:.2f})')\n\nax.set_xlabel(\"Exercise Hours\")\nax.set_ylabel(\"Cholesterol\")\nax.set_title(\"Exercise Hours vs Cholesterol (Controlled for Smoker)\")\nax.legend()\nax.grid(True, linestyle='--', alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches='tight')\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000348-1/script.py",
+        "chimney/20261209-000348-1/result.json",
+        "chimney/20261209-000348-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "age_group",
+        "label": "Control for age_group",
+        "why": "age_group has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "age_group has 3 groups and may affect the answer",
+      "branch": "20261209-000317-4ed24b-confounder3",
+      "branch_disk": "dsk-000000000027f1fc",
+      "status": "ok",
+      "result": {
+        "metric_name": "partial correlation controlling for age group",
+        "metric_value": -0.6503306420077635,
+        "p_value": 1.5543122344752192e-15,
+        "n": 120,
+        "assumptions": [
+          "Used partial correlation to measure the linear link between exercise hours and cholesterol",
+          "Controlled for age_group using dummy variable regression residuals",
+          "Skipped rows with missing values in exercise_hours, cholesterol, or age_group"
+        ],
+        "conclusion": "More exercise is correlated with higher cholesterol, with a partial correlation controlling for age group of -0.6503, which is a negative direction. This statistical correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed\nx_col = \"exercise_hours\"\ny_col = \"cholesterol\"\ncontrol_col = \"age_group\"\n\n# Drop rows missing required values\ndf_clean = df.dropna(subset=[x_col, y_col, control_col])\nn_rows = int(len(df_clean))\n\nx = df_clean[x_col].astype(float)\ny = df_clean[y_col].astype(float)\n\n# One-hot encode the categorical control variable 'age_group'\nage_dummies = pd.get_dummies(df_clean[control_col], drop_first=True, dtype=float)\n\n# Prepare matrices for multiple linear regression / partial correlation\n# We want the partial correlation of y (cholesterol) and x (exercise_hours) controlling for age_group.\n# Equivalently, we can look at the t-statistic of x in a regression of y on x + age_dummies,\n# or compute residuals. But the metric must be a partial correlation.\n# Let's compute residuals of y regressed on controls, and x regressed on controls.\nX_controls = age_dummies.values\nX_design = np.column_stack([np.ones(n_rows), x.values, X_controls])\nY_vals = y.values\n\n# OLS coefficients for Y on [1, x, controls]\n# Let's use numpy lstsq\nbeta, _, _, _ = np.linalg.lstsq(X_design, Y_vals, rcond=None)\n# beta[0] is intercept, beta[1] is slope of x controlling for age_group.\n# To get partial correlation, we can get residuals of y controlling for controls, and x controlling for controls.\n\n# Residuals of y on controls\nX_only_controls = np.column_stack([np.ones(n_rows), X_controls])\nbeta_y, _, _, _ = np.linalg.lstsq(X_only_controls, Y_vals, rcond=None)\nres_y = Y_vals - X_only_controls @ beta_y\n\n# Residuals of x on controls\nbeta_x, _, _, _ = np.linalg.lstsq(X_only_controls, x.values, rcond=None)\nres_x = x.values - X_only_controls @ beta_x\n\n# Pearson correlation of residuals is the partial correlation\npartial_corr, _ = stats.pearsonr(res_x, res_y)\n\n# Degrees of freedom for partial correlation: n - 2 - k, where k is number of control variables\n# age_group has 3 categories, so drop_first=True gives 2 dummy variables (k = 2).\nk = age_dummies.shape[1]\ndf_val = n_rows - 2 - k\n\nif df_val > 0 and abs(partial_corr) < 1.0:\n    t_stat = partial_corr * np.sqrt(df_val / (1.0 - partial_corr**2))\n    p_value = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df=df_val)))\nelse:\n    p_value = 0.0 if abs(partial_corr) == 1.0 else 1.0\n\n# Prepare JSON outputs\nmetric_name = \"partial correlation controlling for age group\"\nmetric_value = float(partial_corr)\np_value_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used partial correlation to measure the linear link between exercise hours and cholesterol\",\n    \"Controlled for age_group using dummy variable regression residuals\",\n    \"Skipped rows with missing values in exercise_hours, cholesterol, or age_group\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value_float,\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Write and print JSON\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(res_x, res_y, alpha=0.7, edgecolor='k')\n\n# Add trend line on residuals\nm, b = np.polyfit(res_x, res_y, 1)\nax.plot(res_x, m*res_x + b, color='red', label=f'Trendline (partial r={partial_corr:.2f})')\n\nax.set_xlabel(\"Exercise Hours (residuals)\")\nax.set_ylabel(\"Cholesterol (residuals)\")\nax.set_title(\"Exercise Hours vs Cholesterol (Controlled for Age Group)\")\nax.legend()\nax.grid(True, linestyle='--', alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches='tight')\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000348-1/script.py",
+        "chimney/20261209-000348-1/result.json",
+        "chimney/20261209-000348-1/chart.png"
+      ],
+      "compared": "reversed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

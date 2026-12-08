@@ -37,12 +37,14 @@ def save(path, data) -> None:
 
 
 def load_reports() -> list[dict]:
-    """Newest first. A run in both stores shows once."""
+    """The demos in their own order, then the rest, newest first. A run in both stores shows once, as the demo."""
     found = {}
-    for store in reversed(STORES):
+    for store in STORES:  # demo/ is last, so it wins
         for f in store.glob("reports/*.json"):
             found[f.stem] = json.loads(f.read_text("utf-8"))
-    return [found[k] for k in sorted(found, reverse=True)]
+    order = ROOT / "demo" / "order.json"
+    pinned = [k for k in json.loads(order.read_text("utf-8")) if k in found] if order.exists() else []
+    return [found[k] for k in pinned + [k for k in sorted(found, reverse=True) if k not in pinned]]
 
 
 def chart_path(run_id: str, path_id: str):

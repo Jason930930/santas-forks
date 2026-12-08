@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "defects",
+        "label": "Drop defects outliers",
+        "why": "3 rows outside 15.26 to 46.84",
+        "prep": "df = df[df['defects'].isna() | df['defects'].between(15.255, 46.835)]"
+      },
+      "reason": "Removing extreme defect values has a minor impact on the correlation.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "shift",
+        "label": "Control for shift",
+        "why": "shift has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "shift has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "line",
+        "label": "Control for line",
+        "why": "line has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Line differences can create false correlations between humidity and defects.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "defects",
+        "label": "Log of defects",
+        "why": "A few values are far larger than the rest (skew 3.1)",
+        "prep": "df['defects'] = np.log(df['defects'])"
+      },
+      "reason": "High skewness in defects can distort the statistical relationship with humidity.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261208-235948-1aa73f",
+  "question": "Is humidity linked to the number of defects?",
+  "checkpoint": "cp-20261208-235948-1aa73f",
+  "baseline": {
+    "run_id": "20261208-235948-1aa73f",
+    "question": "Is humidity linked to the number of defects?",
+    "csv_key": "data/4f46594d8effad95.csv",
+    "result": {
+      "metric_name": "humidity defects pearson correlation",
+      "metric_value": -0.8812226539635206,
+      "p_value": 8.112324550517125e-24,
+      "n": 70,
+      "assumptions": [
+        "Used Pearson correlation to measure the linear link between humidity and defects",
+        "Dropped rows with missing values in humidity or defects"
+      ],
+      "conclusion": "There is a statistically significant correlation between humidity and the number of defects, based on 70 rows and a p-value under 0.001. The Pearson correlation is -0.8812, indicating a negative relationship where humidity decreases as the number of defects increases, though correlation does not imply causation."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing required values for humidity or defects\ncol_x = \"humidity\"\ncol_y = \"defects\"\ndf_clean = df.dropna(subset=[col_x, col_y]).copy()\n\nx = df_clean[col_x].astype(float)\ny = df_clean[col_y].astype(float)\nn = int(len(df_clean))\n\n# Perform Pearson correlation test\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    corr = float(corr)\n    p_value = float(p_value)\nelse:\n    corr = 0.0\n    p_value = None\n\nmetric_name = \"humidity defects pearson correlation\"\nmetric_value = corr\n\nassumptions = [\n    \"Used Pearson correlation to measure the linear link between humidity and defects\",\n    \"Dropped rows with missing values in humidity or defects\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.scatter(x, y, alpha=0.7, edgecolors=\"k\")\nplt.xlabel(\"Humidity\")\nplt.ylabel(\"Defects\")\nplt.title(\"Humidity vs Defects\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261208-235948-1aa73f/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-235948-1aa73f/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "defects",
+        "label": "Drop defects outliers",
+        "why": "3 rows outside 15.26 to 46.84",
+        "prep": "df = df[df['defects'].isna() | df['defects'].between(15.255, 46.835)]"
+      },
+      "reason": "Removing extreme defect values has a minor impact on the correlation.",
+      "branch": "20261208-235948-1aa73f-outliers1",
+      "branch_disk": "dsk-000000000027f1cc",
+      "status": "ok",
+      "result": {
+        "metric_name": "humidity defects pearson correlation",
+        "metric_value": 0.06875009493810474,
+        "p_value": 0.5803946953582938,
+        "n": 67,
+        "assumptions": [
+          "Used Pearson correlation to measure the linear link between humidity and defects",
+          "Dropped rows with missing values in humidity or defects"
+        ],
+        "conclusion": "The data do not show a clear answer because the correlation of 0.06875 with a p-value of 0.580 is not statistically significant."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing required values for humidity or defects\ncol_x = \"humidity\"\ncol_y = \"defects\"\ndf_clean = df.dropna(subset=[col_x, col_y]).copy()\n\nx = df_clean[col_x].astype(float)\ny = df_clean[col_y].astype(float)\nn = int(len(df_clean))\n\n# Perform Pearson correlation test\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    corr = float(corr)\n    p_value = float(p_value)\nelse:\n    corr = 0.0\n    p_value = None\n\nmetric_name = \"humidity defects pearson correlation\"\nmetric_value = corr\n\nassumptions = [\n    \"Used Pearson correlation to measure the linear link between humidity and defects\",\n    \"Dropped rows with missing values in humidity or defects\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.scatter(x, y, alpha=0.7, edgecolors=\"k\")\nplt.xlabel(\"Humidity\")\nplt.ylabel(\"Defects\")\nplt.title(\"Humidity vs Defects\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000109-1/prep.py",
+        "chimney/20261209-000109-1/input.csv",
+        "chimney/20261209-000109-1/script.py",
+        "chimney/20261209-000109-1/result.json",
+        "chimney/20261209-000109-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "line",
+        "label": "Control for line",
+        "why": "line has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Line differences can create false correlations between humidity and defects.",
+      "branch": "20261208-235948-1aa73f-confounder2",
+      "branch_disk": "dsk-000000000027f177",
+      "status": "ok",
+      "result": {
+        "metric_name": "humidity defects partial correlation",
+        "metric_value": -0.8849323022837484,
+        "p_value": 0.0,
+        "n": 70,
+        "assumptions": [
+          "Controlled for line using dummy variables via linear regression residuals",
+          "Used partial correlation to measure the link between humidity and defects",
+          "Dropped rows with missing values in humidity, defects, or line"
+        ],
+        "conclusion": "Humidity is statistically significantly linked to the number of defects with a negative partial correlation of -0.8849, though this correlation does not prove causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing required values for humidity, defects, or line\ncol_x = \"humidity\"\ncol_y = \"defects\"\ncol_control = \"line\"\ndf_clean = df.dropna(subset=[col_x, col_y, col_control]).copy()\n\nx = df_clean[col_x].astype(float)\ny = df_clean[col_y].astype(float)\nn = int(len(df_clean))\n\n# Control for 'line' by using OLS residuals (partial correlation approach)\n# Create dummy variables for line (drop_first=True to avoid collinearity)\nline_dummies = pd.get_dummies(df_clean[col_control], drop_first=True, dtype=float)\n\n# Regress x on line dummies to get residuals\nX_design = np.column_stack([np.ones(n), line_dummies.values])\nbeta_x, _, _, _ = np.linalg.lstsq(X_design, x.values, rcond=None)\nx_res = x.values - X_design @ beta_x\n\n# Regress y on line dummies to get residuals\nbeta_y, _, _, _ = np.linalg.lstsq(X_design, y.values, rcond=None)\ny_res = y.values - X_design @ beta_y\n\n# Calculate Pearson correlation on residuals (partial correlation)\nif n > 3:\n    corr, _ = stats.pearsonr(x_res, y_res)\n    corr = float(corr)\n    \n    # Degrees of freedom for partial correlation: n - 2 - k, where k is number of control variables\n    k = line_dummies.shape[1]\n    df_deg = n - 2 - k\n    if df_deg > 0:\n        t_stat = corr * np.sqrt(df_deg / (1 - corr**2)) if abs(corr) < 1.0 else np.inf\n        p_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df=df_deg)))\n    else:\n        p_value = None\nelse:\n    corr = 0.0\n    p_value = None\n\nmetric_name = \"humidity defects partial correlation\"\nmetric_value = corr\n\nassumptions = [\n    \"Controlled for line using dummy variables via linear regression residuals\",\n    \"Used partial correlation to measure the link between humidity and defects\",\n    \"Dropped rows with missing values in humidity, defects, or line\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.scatter(x_res, y_res, alpha=0.7, edgecolors=\"k\")\nplt.xlabel(\"Humidity Residuals (controlling for line)\")\nplt.ylabel(\"Defects Residuals (controlling for line)\")\nplt.title(\"Humidity vs Defects (Line Controlled)\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000117-1/script.py",
+        "chimney/20261209-000117-1/result.json",
+        "chimney/20261209-000117-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "defects",
+        "label": "Log of defects",
+        "why": "A few values are far larger than the rest (skew 3.1)",
+        "prep": "df['defects'] = np.log(df['defects'])"
+      },
+      "reason": "High skewness in defects can distort the statistical relationship with humidity.",
+      "branch": "20261208-235948-1aa73f-log1",
+      "branch_disk": "dsk-000000000027f117",
+      "status": "ok",
+      "result": {
+        "metric_name": "humidity defects pearson correlation",
+        "metric_value": -0.7356786771537137,
+        "p_value": 4.043333248187316e-13,
+        "n": 70,
+        "assumptions": [
+          "Used Pearson correlation to measure the linear link between humidity and defects",
+          "Dropped rows with missing values in humidity or defects"
+        ],
+        "conclusion": "There is a statistically significant correlation between humidity and the number of defects based on 70 rows of data. The Pearson correlation coefficient is -0.7357, indicating a negative relationship, though causation cannot be claimed from this correlation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing required values for humidity or defects\ncol_x = \"humidity\"\ncol_y = \"defects\"\ndf_clean = df.dropna(subset=[col_x, col_y]).copy()\n\nx = df_clean[col_x].astype(float)\ny = df_clean[col_y].astype(float)\nn = int(len(df_clean))\n\n# Perform Pearson correlation test\nif n > 2:\n    corr, p_value = stats.pearsonr(x, y)\n    corr = float(corr)\n    p_value = float(p_value)\nelse:\n    corr = 0.0\n    p_value = None\n\nmetric_name = \"humidity defects pearson correlation\"\nmetric_value = corr\n\nassumptions = [\n    \"Used Pearson correlation to measure the linear link between humidity and defects\",\n    \"Dropped rows with missing values in humidity or defects\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nplt.figure(figsize=(6, 4))\nplt.scatter(x, y, alpha=0.7, edgecolors=\"k\")\nplt.xlabel(\"Humidity\")\nplt.ylabel(\"Defects\")\nplt.title(\"Humidity vs Defects\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000109-1/prep.py",
+        "chimney/20261209-000109-1/input.csv",
+        "chimney/20261209-000109-1/script.py",
+        "chimney/20261209-000109-1/result.json",
+        "chimney/20261209-000109-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

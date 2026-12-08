@@ -14,6 +14,7 @@ from santa.job import Job, rehearse
 ROOT = Path(__file__).resolve().parent
 UPLOAD = "Upload my own CSV"
 SAMPLES = {  # name: (file, question)
+    "Soccer red cards (29-team study)": ("redcards.csv", "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not."),
     "US colleges (College Scorecard)": ("college_scorecard_demo.csv", "Do graduates of more expensive colleges earn more?"),
     "12 made-up students (quick tour)": ("sample.csv", "Do students who study longer get higher scores?"),
 }
@@ -119,6 +120,9 @@ def show(report):
     cls, head, text = summary(report)
     st.subheader(report["question"])
     st.html(f'<div class="sum {cls}"><b>{escape(head).replace("🪨", '<i class="lump">🪨</i>')}</b><span>{escape(text)}</span></div>')
+
+    if report.get("note"):
+        st.caption(report["note"])
 
     ok = [p for p in report["paths"] if p["status"] == "ok"]
     base = report["baseline"]

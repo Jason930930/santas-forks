@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "spend",
+        "label": "Drop spend outliers",
+        "why": "3 rows outside 20.55 to 93.29",
+        "prep": "df = df[df['spend'].isna() | df['spend'].between(20.54749999999998, 93.28750000000002)]"
+      },
+      "reason": "Extreme spend outliers can heavily skew the average spending comparison.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "city",
+        "label": "Control for city",
+        "why": "city has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "city has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "new_customer",
+        "label": "Control for new_customer",
+        "why": "new_customer has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "New customers may spend differently and use coupons at different rates.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "spend",
+        "label": "Log of spend",
+        "why": "A few values are far larger than the rest (skew 5.3)",
+        "prep": "df['spend'] = np.log(df['spend'])"
+      },
+      "reason": "High positive skewness in spending data may affect parametric test results.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-000133-71f726",
+  "question": "Do customers with a coupon spend a different amount?",
+  "checkpoint": "cp-20261209-000133-71f726",
+  "baseline": {
+    "run_id": "20261209-000133-71f726",
+    "question": "Do customers with a coupon spend a different amount?",
+    "csv_key": "data/7308718c7afd7a0b.csv",
+    "result": {
+      "metric_name": "Spend difference (coupon vs no coupon)",
+      "metric_value": -4.39633825944172,
+      "p_value": 0.6959947248805581,
+      "n": 100,
+      "assumptions": [
+        "Rows missing coupon or spend were dropped.",
+        "Welch's t-test was used for comparing the two independent groups without assuming equal variances."
+      ],
+      "conclusion": "The data do not show a clear answer because the spend difference of -4.396 between customers with and without a coupon is not statistically significant with a p-value of 0.696 across 100 rows."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed: coupon (str), spend (float64)\n# Drop rows missing either required column\ndf_clean = df.dropna(subset=[\"coupon\", \"spend\"]).copy()\n\n# Separate spend values into two groups based on coupon status\ngroup_yes = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"yes\", \"spend\"]\ngroup_no = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"no\", \"spend\"]\n\nn = int(len(group_yes) + len(group_no))\n\n# Perform independent two-sample t-test (Welch's t-test)\nt_stat, p_value = stats.ttest_ind(group_yes, group_no, equal_var=False)\n\n# Metric value: difference in means (mean with coupon minus mean without coupon)\nmean_yes = float(group_yes.mean()) if len(group_yes) > 0 else 0.0\nmean_no = float(group_no.mean()) if len(group_no) > 0 else 0.0\nmetric_value = float(mean_yes - mean_no)\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([group_no, group_yes], labels=[\"No Coupon\", \"Coupon\"])\nax.set_title(\"Spend by Coupon Status\")\nax.set_ylabel(\"Spend\")\nax.set_xlabel(\"Coupon\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n\n# Prepare results dictionary\nresult = {\n    \"metric_name\": \"Spend difference (coupon vs no coupon)\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_value) if not np.isnan(p_value) else None,\n    \"n\": n,\n    \"assumptions\": [\n        \"Rows missing coupon or spend were dropped.\",\n        \"Welch's t-test was used for comparing the two independent groups without assuming equal variances.\"\n    ]\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n",
+    "chart_key": "runs/20261209-000133-71f726/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-000133-71f726/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "spend",
+        "label": "Drop spend outliers",
+        "why": "3 rows outside 20.55 to 93.29",
+        "prep": "df = df[df['spend'].isna() | df['spend'].between(20.54749999999998, 93.28750000000002)]"
+      },
+      "reason": "Extreme spend outliers can heavily skew the average spending comparison.",
+      "branch": "20261209-000133-71f726-outliers1",
+      "branch_disk": "dsk-000000000027f126",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spend difference (coupon vs no coupon)",
+        "metric_value": 14.924887445887435,
+        "p_value": 9.146514604985383e-10,
+        "n": 97,
+        "assumptions": [
+          "Rows missing coupon or spend were dropped.",
+          "Welch's t-test was used for comparing the two independent groups without assuming equal variances."
+        ],
+        "conclusion": "Customers with a coupon spend a different amount, showing a statistically significant spend difference of 14.92 higher, though this is only a correlation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed: coupon (str), spend (float64)\n# Drop rows missing either required column\ndf_clean = df.dropna(subset=[\"coupon\", \"spend\"]).copy()\n\n# Separate spend values into two groups based on coupon status\ngroup_yes = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"yes\", \"spend\"]\ngroup_no = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"no\", \"spend\"]\n\nn = int(len(group_yes) + len(group_no))\n\n# Perform independent two-sample t-test (Welch's t-test)\nt_stat, p_value = stats.ttest_ind(group_yes, group_no, equal_var=False)\n\n# Metric value: difference in means (mean with coupon minus mean without coupon)\nmean_yes = float(group_yes.mean()) if len(group_yes) > 0 else 0.0\nmean_no = float(group_no.mean()) if len(group_no) > 0 else 0.0\nmetric_value = float(mean_yes - mean_no)\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([group_no, group_yes], labels=[\"No Coupon\", \"Coupon\"])\nax.set_title(\"Spend by Coupon Status\")\nax.set_ylabel(\"Spend\")\nax.set_xlabel(\"Coupon\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n\n# Prepare results dictionary\nresult = {\n    \"metric_name\": \"Spend difference (coupon vs no coupon)\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_value) if not np.isnan(p_value) else None,\n    \"n\": n,\n    \"assumptions\": [\n        \"Rows missing coupon or spend were dropped.\",\n        \"Welch's t-test was used for comparing the two independent groups without assuming equal variances.\"\n    ]\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n",
+      "files": [
+        "chimney/20261209-000237-1/prep.py",
+        "chimney/20261209-000237-1/input.csv",
+        "chimney/20261209-000237-1/script.py",
+        "chimney/20261209-000237-1/result.json",
+        "chimney/20261209-000237-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "new_customer",
+        "label": "Control for new_customer",
+        "why": "new_customer has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "New customers may spend differently and use coupons at different rates.",
+      "branch": "20261209-000133-71f726-confounder2",
+      "branch_disk": "dsk-000000000027f18a",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spend difference controlling for new customer",
+        "metric_value": -4.7881705189708175,
+        "p_value": 0.7166591448998068,
+        "n": 100,
+        "assumptions": [
+          "Rows missing coupon, spend, or new_customer were dropped.",
+          "Multiple linear regression was used to control for the binary covariate 'new_customer'."
+        ],
+        "conclusion": "The data do not show a clear answer because the spend difference controlling for new customer of -4.788 is not statistically significant with a p-value of 0.717 across 100 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed: coupon (str), spend (float64), new_customer (str)\n# Drop rows missing any required column\ndf_clean = df.dropna(subset=[\"coupon\", \"spend\", \"new_customer\"]).copy()\n\nn = int(len(df_clean))\n\n# Prepare variables for regression controlling for 'new_customer'\n# Create dummy variable for coupon (yes = 1, no = 0)\ndf_clean[\"coupon_binary\"] = (df_clean[\"coupon\"].str.lower() == \"yes\").astype(float)\n# Create dummy variable for new_customer (yes = 1, no = 0)\ndf_clean[\"new_customer_binary\"] = (df_clean[\"new_customer\"].str.lower() == \"yes\").astype(float)\n\n# Fit Ordinary Least Squares (OLS) regression: spend ~ coupon + new_customer\nX = np.column_stack([np.ones(n), df_clean[\"coupon_binary\"], df_clean[\"new_customer_binary\"]])\ny = df_clean[\"spend\"].values\n\n# Solve normal equations: (X^T X)^-1 X^T y\nbeta, residuals, rank, s = np.linalg.lstsq(X, y, rcond=None)\nmetric_value = float(beta[1])  # coefficient for coupon\n\n# Calculate p-value for the coupon coefficient\n# Degrees of freedom: n - number of parameters (intercept + 2 predictors = 3)\ndf_residuals = n - 3\nif df_residuals > 0:\n    y_pred = X @ beta\n    rss = np.sum((y - y_pred) ** 2)\n    mse = rss / df_residuals\n    inv_xtx = np.linalg.inv(X.T @ X)\n    se_coupon = np.sqrt(mse * inv_xtx[1, 1])\n    \n    if se_coupon > 0:\n        t_stat = beta[1] / se_coupon\n        p_value = float(2 * (1 - stats.t.cdf(np.abs(t_stat), df_residuals)))\n    else:\n        p_value = 1.0\nelse:\n    p_value = None\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(6, 4))\n# Group data by coupon and new_customer for visualization\nfor nc_val in df_clean[\"new_customer\"].unique():\n    subset = df_clean[df_clean[\"new_customer\"] == nc_val]\n    means = subset.groupby(\"coupon\")[\"spend\"].mean()\n    ax.bar([f\"{c} (new: {nc_val})\" for c in means.index], means.values, alpha=0.7)\n\nax.set_title(\"Mean Spend by Coupon and New Customer\")\nax.set_ylabel(\"Mean Spend\")\nax.set_xlabel(\"Group\")\nplt.xticks(rotation=45)\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n\n# Prepare results dictionary\nresult = {\n    \"metric_name\": \"Spend difference controlling for new customer\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_value) if p_value is not None and not np.isnan(p_value) else None,\n    \"n\": n,\n    \"assumptions\": [\n        \"Rows missing coupon, spend, or new_customer were dropped.\",\n        \"Multiple linear regression was used to control for the binary covariate 'new_customer'.\"\n    ]\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n",
+      "files": [
+        "chimney/20261209-000306-1/script.py",
+        "chimney/20261209-000306-1/result.json",
+        "chimney/20261209-000306-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "spend",
+        "label": "Log of spend",
+        "why": "A few values are far larger than the rest (skew 5.3)",
+        "prep": "df['spend'] = np.log(df['spend'])"
+      },
+      "reason": "High positive skewness in spending data may affect parametric test results.",
+      "branch": "20261209-000133-71f726-log1",
+      "branch_disk": "dsk-000000000027f1ec",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spend difference (coupon vs no coupon)",
+        "metric_value": 0.16717428943531187,
+        "p_value": 0.02926252708447142,
+        "n": 100,
+        "assumptions": [
+          "Rows missing coupon or spend were dropped.",
+          "Welch's t-test was used for comparing the two independent groups without assuming equal variances."
+        ],
+        "conclusion": "Customers with a coupon spend a different amount, showing a positive spend difference of 0.1672. This correlation is statistically significant with a p-value of 0.029 based on 100 rows used."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV using pandas\ndf = pd.read_csv(csv_path)\n\n# Variables needed: coupon (str), spend (float64)\n# Drop rows missing either required column\ndf_clean = df.dropna(subset=[\"coupon\", \"spend\"]).copy()\n\n# Separate spend values into two groups based on coupon status\ngroup_yes = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"yes\", \"spend\"]\ngroup_no = df_clean.loc[df_clean[\"coupon\"].str.lower() == \"no\", \"spend\"]\n\nn = int(len(group_yes) + len(group_no))\n\n# Perform independent two-sample t-test (Welch's t-test)\nt_stat, p_value = stats.ttest_ind(group_yes, group_no, equal_var=False)\n\n# Metric value: difference in means (mean with coupon minus mean without coupon)\nmean_yes = float(group_yes.mean()) if len(group_yes) > 0 else 0.0\nmean_no = float(group_no.mean()) if len(group_no) > 0 else 0.0\nmetric_value = float(mean_yes - mean_no)\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([group_no, group_yes], labels=[\"No Coupon\", \"Coupon\"])\nax.set_title(\"Spend by Coupon Status\")\nax.set_ylabel(\"Spend\")\nax.set_xlabel(\"Coupon\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n\n# Prepare results dictionary\nresult = {\n    \"metric_name\": \"Spend difference (coupon vs no coupon)\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_value) if not np.isnan(p_value) else None,\n    \"n\": n,\n    \"assumptions\": [\n        \"Rows missing coupon or spend were dropped.\",\n        \"Welch's t-test was used for comparing the two independent groups without assuming equal variances.\"\n    ]\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=4)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n",
+      "files": [
+        "chimney/20261209-000237-1/prep.py",
+        "chimney/20261209-000237-1/input.csv",
+        "chimney/20261209-000237-1/script.py",
+        "chimney/20261209-000237-1/result.json",
+        "chimney/20261209-000237-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 2,
+    "total": 4,
+    "percent": 50
+  }
+}

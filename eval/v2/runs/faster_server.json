@@ -1,0 +1,247 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "load_ms",
+        "label": "Drop load_ms outliers",
+        "why": "6 rows outside -474.9 to 1892",
+        "prep": "df = df[df['load_ms'].isna() | df['load_ms'].between(-474.9499999999998, 1892.4499999999998)]"
+      },
+      "reason": "Extreme load time values may disproportionately pull the mean.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "load_ms",
+        "label": "Fill in missing load_ms",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['load_ms'] = df['load_ms'].fillna(df['load_ms'].median())"
+      },
+      "reason": "Filling missing data prevents bias from dropped rows.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "page",
+        "label": "Control for page",
+        "why": "page has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different pages load at vastly different speeds, confounding server comparison.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "browser",
+        "label": "Control for browser",
+        "why": "browser has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "browser has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "load_ms",
+        "label": "Log of load_ms",
+        "why": "A few values are far larger than the rest (skew 2.1)",
+        "prep": "df['load_ms'] = np.log(df['load_ms'])"
+      },
+      "reason": "High positive skewness in load times can distort the average.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-001110-4e6ca4",
+  "question": "Does the new server load pages at a different speed than the old one?",
+  "checkpoint": "cp-20261209-001110-4e6ca4",
+  "baseline": {
+    "run_id": "20261209-001110-4e6ca4",
+    "question": "Does the new server load pages at a different speed than the old one?",
+    "csv_key": "data/542c2b85a49c6dce.csv",
+    "result": {
+      "metric_name": "Difference in mean load speed",
+      "metric_value": -546.1365132139815,
+      "p_value": 8.814151481573708e-08,
+      "n": 120,
+      "assumptions": [
+        "Used independent two-sample t-test to compare load speeds",
+        "Skipped rows missing server or load_ms values",
+        "Assumed normality and independence of load times across servers"
+      ],
+      "conclusion": "The new server loads pages at a different speed than the old one, with a statistically significant difference in mean load speed of 546.1 units in the negative direction, based on 120 rows used."
+    },
+    "code": "import json\nimport os\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = Path(os.environ[\"OUT_DIR\"])\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Question: Does the new server load pages at a different speed than the old one?\n# We want to compare load_ms between 'new' and 'old' servers.\n# Required columns: 'server', 'load_ms'\nneeded_cols = [\"server\", \"load_ms\"]\n\n# Assumptions list\nassumptions = [\n    \"Used independent two-sample t-test to compare load speeds\",\n    \"Skipped rows missing server or load_ms values\",\n    \"Assumed normality and independence of load times across servers\",\n]\n\n# Clean/filter data\ndf_clean = df.dropna(subset=needed_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate groups\nold_loads = df_clean[df_clean[\"server\"] == \"old\"][\"load_ms\"]\nnew_loads = df_clean[df_clean[\"server\"] == \"new\"][\"load_ms\"]\n\n# Calculate metric: difference in means (new mean - old mean) or t-test statistic.\n# Usually, difference in means shows the direction (sign means direction).\nmean_old = old_loads.mean()\nmean_new = new_loads.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform Welch's t-test (default equal_var=False)\nt_stat, p_value = stats.ttest_ind(new_loads, old_loads, equal_var=False)\np_value = float(p_value)\n\nmetric_name = \"Difference in mean load speed\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write and print JSON\nresult_json_path = out_dir / \"result.json\"\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Boxplot or violin plot of load_ms by server\ndata_to_plot = [old_loads, new_loads]\nax.boxplot(data_to_plot, labels=[\"Old Server\", \"New Server\"], patch_artist=True)\nax.set_ylabel(\"Load Time (ms)\")\nax.set_title(\"Page Load Speed by Server\")\nax.grid(True, linestyle=\"--\", alpha=0.6)\n\nplt.tight_layout()\nchart_path = out_dir / \"chart.png\"\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261209-001110-4e6ca4/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-001110-4e6ca4/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "load_ms",
+        "label": "Drop load_ms outliers",
+        "why": "6 rows outside -474.9 to 1892",
+        "prep": "df = df[df['load_ms'].isna() | df['load_ms'].between(-474.9499999999998, 1892.4499999999998)]"
+      },
+      "reason": "Extreme load time values may disproportionately pull the mean.",
+      "branch": "20261209-001110-4e6ca4-outliers1",
+      "branch_disk": "dsk-000000000027f2b3",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in mean load speed",
+        "metric_value": -385.3354435107377,
+        "p_value": 2.3488326768994858e-07,
+        "n": 114,
+        "assumptions": [
+          "Used independent two-sample t-test to compare load speeds",
+          "Skipped rows missing server or load_ms values",
+          "Assumed normality and independence of load times across servers"
+        ],
+        "conclusion": "The new server loads pages at a different speed than the old one, with a statistically significant difference in mean load speed of -385.3, which is a decrease of 385.3."
+      },
+      "code": "import json\nimport os\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = Path(os.environ[\"OUT_DIR\"])\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Question: Does the new server load pages at a different speed than the old one?\n# We want to compare load_ms between 'new' and 'old' servers.\n# Required columns: 'server', 'load_ms'\nneeded_cols = [\"server\", \"load_ms\"]\n\n# Assumptions list\nassumptions = [\n    \"Used independent two-sample t-test to compare load speeds\",\n    \"Skipped rows missing server or load_ms values\",\n    \"Assumed normality and independence of load times across servers\",\n]\n\n# Clean/filter data\ndf_clean = df.dropna(subset=needed_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate groups\nold_loads = df_clean[df_clean[\"server\"] == \"old\"][\"load_ms\"]\nnew_loads = df_clean[df_clean[\"server\"] == \"new\"][\"load_ms\"]\n\n# Calculate metric: difference in means (new mean - old mean) or t-test statistic.\n# Usually, difference in means shows the direction (sign means direction).\nmean_old = old_loads.mean()\nmean_new = new_loads.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform Welch's t-test (default equal_var=False)\nt_stat, p_value = stats.ttest_ind(new_loads, old_loads, equal_var=False)\np_value = float(p_value)\n\nmetric_name = \"Difference in mean load speed\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write and print JSON\nresult_json_path = out_dir / \"result.json\"\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Boxplot or violin plot of load_ms by server\ndata_to_plot = [old_loads, new_loads]\nax.boxplot(data_to_plot, labels=[\"Old Server\", \"New Server\"], patch_artist=True)\nax.set_ylabel(\"Load Time (ms)\")\nax.set_title(\"Page Load Speed by Server\")\nax.grid(True, linestyle=\"--\", alpha=0.6)\n\nplt.tight_layout()\nchart_path = out_dir / \"chart.png\"\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001129-1/prep.py",
+        "chimney/20261209-001129-1/input.csv",
+        "chimney/20261209-001129-1/script.py",
+        "chimney/20261209-001129-1/result.json",
+        "chimney/20261209-001129-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "load_ms",
+        "label": "Fill in missing load_ms",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['load_ms'] = df['load_ms'].fillna(df['load_ms'].median())"
+      },
+      "reason": "Filling missing data prevents bias from dropped rows.",
+      "branch": "20261209-001110-4e6ca4-impute1",
+      "branch_disk": "dsk-000000000027f26e",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in mean load speed",
+        "metric_value": -509.8077096851715,
+        "p_value": 1.0778281240833195e-07,
+        "n": 130,
+        "assumptions": [
+          "Used independent two-sample t-test to compare load speeds",
+          "Skipped rows missing server or load_ms values",
+          "Assumed normality and independence of load times across servers"
+        ],
+        "conclusion": "Based on the data, the new server loads pages at a different speed, showing a statistically significant difference in mean load speed of -509.8, which is a decrease."
+      },
+      "code": "import json\nimport os\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = Path(os.environ[\"OUT_DIR\"])\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Question: Does the new server load pages at a different speed than the old one?\n# We want to compare load_ms between 'new' and 'old' servers.\n# Required columns: 'server', 'load_ms'\nneeded_cols = [\"server\", \"load_ms\"]\n\n# Assumptions list\nassumptions = [\n    \"Used independent two-sample t-test to compare load speeds\",\n    \"Skipped rows missing server or load_ms values\",\n    \"Assumed normality and independence of load times across servers\",\n]\n\n# Clean/filter data\ndf_clean = df.dropna(subset=needed_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate groups\nold_loads = df_clean[df_clean[\"server\"] == \"old\"][\"load_ms\"]\nnew_loads = df_clean[df_clean[\"server\"] == \"new\"][\"load_ms\"]\n\n# Calculate metric: difference in means (new mean - old mean) or t-test statistic.\n# Usually, difference in means shows the direction (sign means direction).\nmean_old = old_loads.mean()\nmean_new = new_loads.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform Welch's t-test (default equal_var=False)\nt_stat, p_value = stats.ttest_ind(new_loads, old_loads, equal_var=False)\np_value = float(p_value)\n\nmetric_name = \"Difference in mean load speed\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write and print JSON\nresult_json_path = out_dir / \"result.json\"\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Boxplot or violin plot of load_ms by server\ndata_to_plot = [old_loads, new_loads]\nax.boxplot(data_to_plot, labels=[\"Old Server\", \"New Server\"], patch_artist=True)\nax.set_ylabel(\"Load Time (ms)\")\nax.set_title(\"Page Load Speed by Server\")\nax.grid(True, linestyle=\"--\", alpha=0.6)\n\nplt.tight_layout()\nchart_path = out_dir / \"chart.png\"\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001129-1/prep.py",
+        "chimney/20261209-001129-1/input.csv",
+        "chimney/20261209-001129-1/script.py",
+        "chimney/20261209-001129-1/result.json",
+        "chimney/20261209-001129-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "page",
+        "label": "Control for page",
+        "why": "page has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different pages load at vastly different speeds, confounding server comparison.",
+      "branch": "20261209-001110-4e6ca4-confounder1",
+      "branch_disk": "dsk-000000000027f317",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in load speed controlling page",
+        "metric_value": -500.3476328605632,
+        "p_value": 1.0701640049459726e-05,
+        "n": 120,
+        "assumptions": [
+          "Used ordinary least squares regression with dummy variables controlling for page",
+          "Skipped rows missing server, load_ms, or page values",
+          "Assumed linearity and homoscedasticity of residuals"
+        ],
+        "conclusion": "The difference in load speed controlling page is -500.3, which is a negative value indicating it is lower. This correlation is statistically significant at 0.05 with p < 0.001 based on 120 rows used."
+      },
+      "code": "import json\nimport os\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = Path(os.environ[\"OUT_DIR\"])\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Question: Does the new server load pages at a different speed than the old one?\n# Control for 'page' using ordinary least squares via stats/linalg or pandas/scipy.\n# Since statsmodels is not available, we can use one-hot encoding for 'page' and np.linalg.lstsq.\nneeded_cols = [\"server\", \"load_ms\", \"page\"]\n\n# Assumptions list\nassumptions = [\n    \"Used ordinary least squares regression with dummy variables controlling for page\",\n    \"Skipped rows missing server, load_ms, or page values\",\n    \"Assumed linearity and homoscedasticity of residuals\",\n]\n\n# Clean/filter data\ndf_clean = df.dropna(subset=needed_cols).copy()\n\nn = int(len(df_clean))\n\n# Create design matrix X and response vector y\n# server: 0 for old, 1 for new\ny = df_clean[\"load_ms\"].values\nserver_indicator = (df_clean[\"server\"] == \"new\").astype(float).values\n\n# One-hot encode page (drop first to avoid multicollinearity)\npage_dummies = pd.get_dummies(df_clean[\"page\"], drop_first=True, dtype=float)\n\n# Design matrix: intercept, server_new, page_dummies...\nX_df = pd.DataFrame({\"intercept\": 1.0, \"server_new\": server_indicator})\nfor col in page_dummies.columns:\n    X_df[col] = page_dummies[col].values\n\nX = X_df.values\n\n# Fit OLS: beta = (X^T X)^inv X^T y\nbeta, residuals, rank, s = np.linalg.lstsq(X, y, rcond=None)\n\n# Coefficient for server_new is index 1\nmetric_value = float(beta[1])\n\n# Calculate standard errors, t-stats, and p-values for OLS\n# Residual variance estimate\nif n > X.shape[1]:\n    res_var = np.sum((y - X @ beta) ** 2) / (n - X.shape[1])\n    inv_XtX = np.linalg.inv(X.T @ X)\n    std_errs = np.sqrt(np.diagonal(res_var * inv_XtX))\n    t_stats = beta / std_errs\n    df_resid = n - X.shape[1]\n    p_value = float(2 * (1 - stats.t.cdf(np.abs(t_stats[1]), df_resid)))\nelse:\n    p_value = float(\"nan\")\n\nmetric_name = \"Difference in load speed controlling page\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write and print JSON\nresult_json_path = out_dir / \"result.json\"\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\nold_loads = df_clean[df_clean[\"server\"] == \"old\"][\"load_ms\"]\nnew_loads = df_clean[df_clean[\"server\"] == \"new\"][\"load_ms\"]\n\ndata_to_plot = [old_loads, new_loads]\nax.boxplot(data_to_plot, labels=[\"Old Server\", \"New Server\"], patch_artist=True)\nax.set_ylabel(\"Load Time (ms)\")\nax.set_title(\"Page Load Speed by Server (Controlled for Page)\")\nax.grid(True, linestyle=\"--\", alpha=0.6)\n\nplt.tight_layout()\nchart_path = out_dir / \"chart.png\"\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001144-2/script.py",
+        "chimney/20261209-001144-2/result.json",
+        "chimney/20261209-001144-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "load_ms",
+        "label": "Log of load_ms",
+        "why": "A few values are far larger than the rest (skew 2.1)",
+        "prep": "df['load_ms'] = np.log(df['load_ms'])"
+      },
+      "reason": "High positive skewness in load times can distort the average.",
+      "branch": "20261209-001110-4e6ca4-log1",
+      "branch_disk": "dsk-000000000027f316",
+      "status": "ok",
+      "result": {
+        "metric_name": "Difference in mean load speed",
+        "metric_value": -0.7104665885281038,
+        "p_value": 3.05735309558894e-09,
+        "n": 120,
+        "assumptions": [
+          "Used independent two-sample t-test to compare load speeds",
+          "Skipped rows missing server or load_ms values",
+          "Assumed normality and independence of load times across servers"
+        ],
+        "conclusion": "The difference in mean load speed is -0.7105, which is a negative decrease and statistically significant at 0.05. This shows a correlation, but causation cannot be claimed."
+      },
+      "code": "import json\nimport os\nfrom pathlib import Path\n\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = Path(os.environ[\"OUT_DIR\"])\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Question: Does the new server load pages at a different speed than the old one?\n# We want to compare load_ms between 'new' and 'old' servers.\n# Required columns: 'server', 'load_ms'\nneeded_cols = [\"server\", \"load_ms\"]\n\n# Assumptions list\nassumptions = [\n    \"Used independent two-sample t-test to compare load speeds\",\n    \"Skipped rows missing server or load_ms values\",\n    \"Assumed normality and independence of load times across servers\",\n]\n\n# Clean/filter data\ndf_clean = df.dropna(subset=needed_cols).copy()\n\nn = int(len(df_clean))\n\n# Separate groups\nold_loads = df_clean[df_clean[\"server\"] == \"old\"][\"load_ms\"]\nnew_loads = df_clean[df_clean[\"server\"] == \"new\"][\"load_ms\"]\n\n# Calculate metric: difference in means (new mean - old mean) or t-test statistic.\n# Usually, difference in means shows the direction (sign means direction).\nmean_old = old_loads.mean()\nmean_new = new_loads.mean()\nmetric_value = float(mean_new - mean_old)\n\n# Perform Welch's t-test (default equal_var=False)\nt_stat, p_value = stats.ttest_ind(new_loads, old_loads, equal_var=False)\np_value = float(p_value)\n\nmetric_name = \"Difference in mean load speed\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write and print JSON\nresult_json_path = out_dir / \"result.json\"\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate chart\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# Boxplot or violin plot of load_ms by server\ndata_to_plot = [old_loads, new_loads]\nax.boxplot(data_to_plot, labels=[\"Old Server\", \"New Server\"], patch_artist=True)\nax.set_ylabel(\"Load Time (ms)\")\nax.set_title(\"Page Load Speed by Server\")\nax.grid(True, linestyle=\"--\", alpha=0.6)\n\nplt.tight_layout()\nchart_path = out_dir / \"chart.png\"\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001129-1/prep.py",
+        "chimney/20261209-001129-1/input.csv",
+        "chimney/20261209-001129-1/script.py",
+        "chimney/20261209-001129-1/result.json",
+        "chimney/20261209-001129-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 5,
+    "total": 5,
+    "percent": 100
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "tenure_years",
+        "label": "Fill in missing tenure_years",
+        "why": "18% of values are missing; those rows are normally skipped",
+        "prep": "df['tenure_years'] = df['tenure_years'].fillna(df['tenure_years'].median())"
+      },
+      "reason": "18% of values are missing; those rows are normally skipped",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "office",
+        "label": "Control for office",
+        "why": "office has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "office has 2 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "role",
+        "label": "Control for role",
+        "why": "role has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "role has 3 groups and may affect the answer",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-000526-4d5ad7",
+  "question": "Is longer tenure linked to lower sales?",
+  "checkpoint": "cp-20261209-000526-4d5ad7",
+  "baseline": {
+    "run_id": "20261209-000526-4d5ad7",
+    "question": "Is longer tenure linked to lower sales?",
+    "csv_key": "data/b669bd41d5f0d04f.csv",
+    "result": {
+      "metric_name": "Tenure and sales correlation",
+      "metric_value": -0.28729405615878384,
+      "p_value": 0.008869631215020345,
+      "n": 82,
+      "assumptions": [
+        "Dropped rows with missing tenure_years or sales",
+        "Used Pearson correlation to measure the link"
+      ],
+      "conclusion": "Tenure and sales have a correlation of -0.2873, which is a negative direction. This statistical correlation does not imply that longer tenure causes lower sales."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nfrom scipy.stats import pearsonr\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing either tenure_years or sales\nsubset_cols = [\"tenure_years\", \"sales\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Calculate Pearson correlation between tenure_years and sales\n# The question asks: \"Is longer tenure linked to lower sales?\"\n# Correlation coefficient measures this link (positive or negative).\ncorr_val, p_val = pearsonr(df_clean[\"tenure_years\"], df_clean[\"sales\"])\n\nmetric_name = \"Tenure and sales correlation\"\nmetric_value = float(corr_val)\np_val_float = float(p_val) if pd.notnull(p_val) else None\n\nassumptions = [\n    \"Dropped rows with missing tenure_years or sales\",\n    \"Used Pearson correlation to measure the link\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(df_clean[\"tenure_years\"], df_clean[\"sales\"], alpha=0.7, edgecolors=\"none\")\nax.set_title(\"Tenure vs Sales\")\nax.set_xlabel(\"Tenure (Years)\")\nax.set_ylabel(\"Sales\")\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches=\"tight\")\nplt.close()\n",
+    "chart_key": "runs/20261209-000526-4d5ad7/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-000526-4d5ad7/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "tenure_years",
+        "label": "Fill in missing tenure_years",
+        "why": "18% of values are missing; those rows are normally skipped",
+        "prep": "df['tenure_years'] = df['tenure_years'].fillna(df['tenure_years'].median())"
+      },
+      "reason": "18% of values are missing; those rows are normally skipped",
+      "branch": "20261209-000526-4d5ad7-impute1",
+      "branch_disk": "dsk-000000000027f1a8",
+      "status": "ok",
+      "result": {
+        "metric_name": "Tenure and sales correlation",
+        "metric_value": -0.1253778418056441,
+        "p_value": 0.2138949245370117,
+        "n": 100,
+        "assumptions": [
+          "Dropped rows with missing tenure_years or sales",
+          "Used Pearson correlation to measure the link"
+        ],
+        "conclusion": "The data do not show a clear answer because the correlation between tenure and sales of -0.1254 is not statistically significant with a p-value of 0.214."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nfrom scipy.stats import pearsonr\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing either tenure_years or sales\nsubset_cols = [\"tenure_years\", \"sales\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Calculate Pearson correlation between tenure_years and sales\n# The question asks: \"Is longer tenure linked to lower sales?\"\n# Correlation coefficient measures this link (positive or negative).\ncorr_val, p_val = pearsonr(df_clean[\"tenure_years\"], df_clean[\"sales\"])\n\nmetric_name = \"Tenure and sales correlation\"\nmetric_value = float(corr_val)\np_val_float = float(p_val) if pd.notnull(p_val) else None\n\nassumptions = [\n    \"Dropped rows with missing tenure_years or sales\",\n    \"Used Pearson correlation to measure the link\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(df_clean[\"tenure_years\"], df_clean[\"sales\"], alpha=0.7, edgecolors=\"none\")\nax.set_title(\"Tenure vs Sales\")\nax.set_xlabel(\"Tenure (Years)\")\nax.set_ylabel(\"Sales\")\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches=\"tight\")\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000539-1/prep.py",
+        "chimney/20261209-000539-1/input.csv",
+        "chimney/20261209-000539-1/script.py",
+        "chimney/20261209-000539-1/result.json",
+        "chimney/20261209-000539-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "office",
+        "label": "Control for office",
+        "why": "office has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "office has 2 groups and may affect the answer",
+      "branch": "20261209-000526-4d5ad7-confounder1",
+      "branch_disk": "dsk-000000000027f21f",
+      "status": "ok",
+      "result": {
+        "metric_name": "Tenure and sales partial correlation",
+        "metric_value": -0.2944596128318836,
+        "p_value": 0.007621698991315817,
+        "n": 82,
+        "assumptions": [
+          "Dropped rows with missing tenure_years, sales, or office",
+          "Used partial correlation controlling for office via dummy variables"
+        ],
+        "conclusion": "Tenure and sales show a statistically significant partial correlation of -0.2945, meaning longer tenure is linked to lower sales. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing tenure_years, sales, or office\nsubset_cols = [\"tenure_years\", \"sales\", \"office\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Control for 'office' by creating dummy variables (drop_first=True for binary/categorical)\noffice_dummies = pd.get_dummies(df_clean[\"office\"], drop_first=True, dtype=float)\n\n# Prepare variables for multiple linear regression to get partial correlation or controlled slope\n# The baseline used Pearson correlation. Controlling for 'office' while keeping the metric \n# as a correlation means we want the partial correlation between tenure_years and sales controlling for office.\n# Alternatively, we can compute the partial correlation using residuals from linear regressions.\n\ny = df_clean[\"sales\"].values\nx = df_clean[\"tenure_years\"].values\ncontrols = office_dummies.values\n\n# Regress y on controls, and x on controls to get residuals\nfrom numpy.linalg import lstsq\n\n# Design matrix for controls including intercept\nX_controls = np.hstack([np.ones((n, 1)), controls])\n\n# Residuals of sales ~ office\nbeta_y, _, _, _ = lstsq(X_controls, y, rcond=None)\ny_resid = y - X_controls @ beta_y\n\n# Residuals of tenure ~ office\nbeta_x, _, _, _ = lstsq(X_controls, x, rcond=None)\nx_resid = x - X_controls @ beta_x\n\n# Pearson correlation of residuals gives the partial correlation\npartial_corr, p_val = stats.pearsonr(x_resid, y_resid)\n\n# Degrees of freedom for partial correlation: n - 2 - k, where k is the number of control variables\nk = controls.shape[1]\ndf_resid = n - 2 - k\n\n# Recalculate p-value using the correct degrees of freedom for the partial correlation t-statistic\nif n > 2 + k:\n    t_stat = partial_corr * np.sqrt(df_resid / (1 - partial_corr**2))\n    p_val_corrected = float(2 * (1 - stats.t.cdf(abs(t_stat), df_resid)))\nelse:\n    p_val_corrected = 1.0\n\nmetric_name = \"Tenure and sales partial correlation\"\nmetric_value = float(partial_corr)\np_val_float = float(p_val_corrected)\n\nassumptions = [\n    \"Dropped rows with missing tenure_years, sales, or office\",\n    \"Used partial correlation controlling for office via dummy variables\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart showing partial regression / controlled relationship\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x_resid, y_resid, alpha=0.7, edgecolors=\"none\")\nax.set_title(\"Tenure vs Sales (Office Controlled)\")\nax.set_xlabel(\"Tenure Residuals (Years)\")\nax.set_ylabel(\"Sales Residuals\")\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches=\"tight\")\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000606-1/script.py",
+        "chimney/20261209-000606-1/result.json",
+        "chimney/20261209-000606-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "role",
+        "label": "Control for role",
+        "why": "role has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "role has 3 groups and may affect the answer",
+      "branch": "20261209-000526-4d5ad7-confounder2",
+      "branch_disk": "dsk-000000000027f213",
+      "status": "ok",
+      "result": {
+        "metric_name": "Tenure and sales partial correlation",
+        "metric_value": -0.28894645653776596,
+        "p_value": 0.00933759033436421,
+        "n": 82,
+        "assumptions": [
+          "Dropped rows with missing tenure_years, sales, or role",
+          "Controlled for role using dummy variables",
+          "Used partial correlation to measure the link"
+        ],
+        "conclusion": "Tenure and sales show a statistically significant partial correlation of -0.2889 based on 82 rows, meaning longer tenure is linked to lower sales by that negative amount. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nfrom scipy.stats import t\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV file\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing tenure_years, sales, or role\nsubset_cols = [\"tenure_years\", \"sales\", \"role\"]\ndf_clean = df.dropna(subset=subset_cols).copy()\n\nn = int(len(df_clean))\n\n# Control for 'role' by using OLS regression residuals or dummy variables.\n# To get the partial correlation between tenure_years and sales controlling for role:\n# 1. Regress sales on role dummies -> get residuals y_resid\n# 2. Regress tenure_years on role dummies -> get residuals x_resid\n# 3. Compute Pearson correlation between x_resid and y_resid.\nrole_dummies = pd.get_dummies(df_clean[\"role\"], drop_first=True, dtype=float)\n\n# Function to get residuals\ndef get_residuals(y, X):\n    X_design = np.hstack([np.ones((X.shape[0], 1)), X])\n    beta, _, _, _ = np.linalg.lstsq(X_design, y, rcond=None)\n    y_pred = X_design @ beta\n    return y - y_pred\n\nX_controls = role_dummies.values\ny_vals = df_clean[\"sales\"].values\nx_vals = df_clean[\"tenure_years\"].values\n\ny_resid = get_residuals(y_vals, X_controls)\nx_resid = get_residuals(x_vals, X_controls)\n\n# Partial correlation is the correlation of the residuals\nr_partial = np.corrcoef(x_resid, y_resid)[0, 1]\n\n# Degrees of freedom for partial correlation: n - 2 - k, where k is number of control variables.\n# Here k is the number of columns in role_dummies.\nk = X_controls.shape[1]\ndf_deg = n - 2 - k\n\nif df_deg > 0:\n    t_stat = r_partial * np.sqrt(df_deg / (1 - r_partial**2))\n    p_val = 2 * (1 - t.cdf(abs(t_stat), df_deg))\nelse:\n    p_val = np.nan\n\nmetric_name = \"Tenure and sales partial correlation\"\nmetric_value = float(r_partial)\np_val_float = float(p_val) if pd.notnull(p_val) else None\n\nassumptions = [\n    \"Dropped rows with missing tenure_years, sales, or role\",\n    \"Controlled for role using dummy variables\",\n    \"Used partial correlation to measure the link\"\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart (Plot residuals of tenure vs sales controlling for role)\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x_resid, y_resid, alpha=0.7, edgecolors=\"none\")\nax.set_title(\"Tenure vs Sales (Role-controlled)\")\nax.set_xlabel(\"Tenure Residuals (Years)\")\nax.set_ylabel(\"Sales Residuals\")\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, bbox_inches=\"tight\")\nplt.close()\n",
+      "files": [
+        "chimney/20261209-000543-1/script.py",
+        "chimney/20261209-000543-1/result.json",
+        "chimney/20261209-000543-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "run_id": "20261208-235438-03f59e",
+  "question": "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not.",
+  "checkpoint": "cp-20261208-235438-03f59e",
+  "baseline": {
+    "run_id": "20261208-235438-03f59e",
+    "question": "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not.",
+    "csv_key": "data/10da8a980fd8d356.csv",
+    "result": {
+      "metric_name": "Skin tone logistic regression coefficient",
+      "metric_value": 0.24291224228626185,
+      "p_value": 0.004211393070568947,
+      "n": 124621,
+      "assumptions": [
+        "Used complete cases for skin_tone and red_cards",
+        "Defined red card outcome as binary indicator (red_cards > 0)",
+        "Fitted logistic regression via maximum likelihood using scipy.optimize"
+      ],
+      "conclusion": "Based on a logistic regression analysis of 124,621 rows, the skin tone coefficient is 0.2429, which is a statistically significant positive correlation at p = 0.004, meaning darker-skin-toned players were associated with a positive increase in receiving red cards, though causation cannot be claimed."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns: skin_tone, red_cards\n    sub_df = df[['skin_tone', 'red_cards']].dropna().copy()\n\n    # Create binary red card outcome\n    sub_df['has_red_card'] = (sub_df['red_cards'] > 0).astype(int)\n\n    n_used = int(len(sub_df))\n    \n    # Since statsmodels is not available, we can use scipy.optimize.minimize or np.polyfit or\n    # sklearn if available, but the prompt says: \"pandas, numpy, scipy and matplotlib are the only third-party packages.\"\n    # We can implement logistic regression using scipy.optimize.minimize!\n    from scipy.optimize import minimize\n\n    X = np.column_stack([np.ones(n_used), sub_df['skin_tone'].values])\n    y = sub_df['has_red_card'].values\n\n    def neg_log_likelihood(beta):\n        linear_pred = X @ beta\n        # Clip to prevent overflow in exp\n        linear_pred = np.clip(linear_pred, -500, 500)\n        p = 1 / (1 + np.exp(-linear_pred))\n        eps = 1e-15\n        p = np.clip(p, eps, 1 - eps)\n        nll = -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))\n        return nll\n\n    initial_beta = np.zeros(2)\n    res = minimize(neg_log_likelihood, initial_beta, method='BFGS')\n    \n    beta_0, beta_1 = res.x\n\n    # Calculate standard errors using inverse Hessian (approximate via numerical Hessian or inverse of Fisher Information matrix)\n    # Fisher Information matrix: X^T W X where W_ii = p_i * (1 - p_i)\n    linear_pred = X @ res.x\n    linear_pred = np.clip(linear_pred, -500, 500)\n    p = 1 / (1 + np.exp(-linear_pred))\n    W = p * (1 - p)\n    \n    # Fisher Information\n    # X.T @ diag(W) @ X\n    fisher_info = (X.T * W) @ X\n    try:\n        cov_matrix = np.linalg.inv(fisher_info)\n        standard_errors = np.sqrt(np.diagonal(cov_matrix))\n        z_scores = res.x / standard_errors\n        p_values = 2 * (1 - stats.norm.cdf(np.abs(z_scores)))\n        p_val = float(p_values[1])\n    except np.linalg.LinAlgError:\n        p_val = None\n\n    slope_or_coef = float(beta_1)\n\n    metric_name = \"Skin tone logistic regression coefficient\"\n    metric_value = slope_or_coef\n\n    assumptions = [\n        \"Used complete cases for skin_tone and red_cards\",\n        \"Defined red card outcome as binary indicator (red_cards > 0)\",\n        \"Fitted logistic regression via maximum likelihood using scipy.optimize\"\n    ]\n\n    # Save JSON result\n    out_dict = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n_used,\n        \"assumptions\": assumptions\n    }\n\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_dict, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(out_dict, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(8, 6))\n    \n    grouped = sub_df.groupby('skin_tone')['has_red_card'].agg(['mean', 'count', 'sum']).reset_index()\n    \n    plt.scatter(grouped['skin_tone'], grouped['mean'], color='black', alpha=0.7, label='Observed Proportion')\n    \n    skin_vals = np.linspace(sub_df['skin_tone'].min(), sub_df['skin_tone'].max(), 100)\n    X_pred = np.column_stack([np.ones(100), skin_vals])\n    pred_linear = X_pred @ res.x\n    pred_linear = np.clip(pred_linear, -500, 500)\n    pred_probs = 1 / (1 + np.exp(-pred_linear))\n    \n    plt.plot(skin_vals, pred_probs, color='red', label='Logistic Fit')\n    \n    plt.xlabel(\"Skin Tone\")\n    plt.ylabel(\"Probability of Receiving a Red Card\")\n    plt.title(\"Red Card Probability vs. Skin Tone\")\n    plt.legend()\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261208-235438-03f59e/attempt-2/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-235438-03f59e/attempt-1",
+        "error": "exit code 1\nTraceback (most recent call last):\n  File \"/mnt/archil/runs/20261208-235438-03f59e/attempt-1/script.py\", line 5, in <module>\n    import statsmodels.api as sm\nModuleNotFoundError: No module named 'statsmodels'\n"
+      },
+      {
+        "attempt": 2,
+        "dir": "runs/20261208-235438-03f59e/attempt-2",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "league",
+        "label": "Control for league",
+        "why": "league has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "league has 4 groups and may affect the answer",
+      "branch": "20261208-235438-03f59e-confounder1",
+      "branch_disk": "dsk-000000000027f0c4",
+      "status": "ok",
+      "result": {
+        "metric_name": "Skin tone logistic regression coefficient",
+        "metric_value": 0.1047606265618811,
+        "p_value": 0.24055000409658067,
+        "n": 124621,
+        "assumptions": [
+          "Used complete cases for skin_tone, red_cards, and league",
+          "Defined red card outcome as binary indicator (red_cards > 0)",
+          "Controlled for league using dummy variables in logistic regression",
+          "Fitted logistic regression via maximum likelihood using scipy.optimize"
+        ],
+        "conclusion": "The data do not show a clear answer because the result is not statistically significant with a p-value of 0.241 using 124621 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\nfrom scipy.optimize import minimize\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns: skin_tone, red_cards, league\n    sub_df = df[['skin_tone', 'red_cards', 'league']].dropna().copy()\n\n    # Create binary red card outcome\n    sub_df['has_red_card'] = (sub_df['red_cards'] > 0).astype(int)\n\n    # Create dummy variables for league, dropping one to avoid collinearity\n    league_dummies = pd.get_dummies(sub_df['league'], prefix='league', drop_first=True, dtype=float)\n    \n    # Design matrix X: intercept, skin_tone, and league dummies\n    X_parts = [np.ones(len(sub_df)), sub_df['skin_tone'].values]\n    if not league_dummies.empty:\n        X_parts.append(league_dummies.values)\n    X = np.column_stack(X_parts)\n    \n    y = sub_df['has_red_card'].values\n    n_used = int(len(sub_df))\n    \n    # Number of control variables (league dummies)\n    k_controls = league_dummies.shape[1]\n\n    def neg_log_likelihood(beta):\n        linear_pred = X @ beta\n        linear_pred = np.clip(linear_pred, -500, 500)\n        p = 1 / (1 + np.exp(-linear_pred))\n        eps = 1e-15\n        p = np.clip(p, eps, 1 - eps)\n        nll = -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))\n        return nll\n\n    initial_beta = np.zeros(X.shape[1])\n    res = minimize(neg_log_likelihood, initial_beta, method='BFGS')\n    \n    beta_0, beta_1 = res.x[0], res.x[1]\n\n    # Calculate standard errors using inverse Hessian (Fisher Information matrix)\n    linear_pred = X @ res.x\n    linear_pred = np.clip(linear_pred, -500, 500)\n    p = 1 / (1 + np.exp(-linear_pred))\n    W = p * (1 - p)\n    \n    fisher_info = (X.T * W) @ X\n    try:\n        cov_matrix = np.linalg.inv(fisher_info)\n        standard_errors = np.sqrt(np.diagonal(cov_matrix))\n        z_scores = res.x / standard_errors\n        p_values = 2 * (1 - stats.norm.cdf(np.abs(z_scores)))\n        p_val = float(p_values[1])\n    except np.linalg.LinAlgError:\n        p_val = None\n\n    slope_or_coef = float(beta_1)\n\n    metric_name = \"Skin tone logistic regression coefficient\"\n    metric_value = slope_or_coef\n\n    assumptions = [\n        \"Used complete cases for skin_tone, red_cards, and league\",\n        \"Defined red card outcome as binary indicator (red_cards > 0)\",\n        \"Controlled for league using dummy variables in logistic regression\",\n        \"Fitted logistic regression via maximum likelihood using scipy.optimize\"\n    ]\n\n    # Save JSON result\n    out_dict = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n_used,\n        \"assumptions\": assumptions\n    }\n\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_dict, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(out_dict, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(8, 6))\n    \n    grouped = sub_df.groupby('skin_tone')['has_red_card'].agg(['mean', 'count', 'sum']).reset_index()\n    \n    plt.scatter(grouped['skin_tone'], grouped['mean'], color='black', alpha=0.7, label='Observed Proportion')\n    \n    # For visualization, plot the predicted curve holding league at reference category (all dummies = 0)\n    skin_vals = np.linspace(sub_df['skin_tone'].min(), sub_df['skin_tone'].max(), 100)\n    X_pred_parts = [np.ones(100), skin_vals]\n    if k_controls > 0:\n        X_pred_parts.append(np.zeros((100, k_controls)))\n    X_pred = np.column_stack(X_pred_parts)\n    \n    pred_linear = X_pred @ res.x\n    pred_linear = np.clip(pred_linear, -500, 500)\n    pred_probs = 1 / (1 + np.exp(-pred_linear))\n    \n    plt.plot(skin_vals, pred_probs, color='red', label='Logistic Fit (Reference League)')\n    \n    plt.xlabel(\"Skin Tone\")\n    plt.ylabel(\"Probability of Receiving a Red Card\")\n    plt.title(\"Red Card Probability vs. Skin Tone (Controlled for League)\")\n    plt.legend()\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-235700-1/script.py",
+        "chimney/20261208-235700-1/result.json",
+        "chimney/20261208-235700-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "position",
+        "label": "Control for position",
+        "why": "position has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "position has 4 groups and may affect the answer",
+      "branch": "20261208-235438-03f59e-confounder2",
+      "branch_disk": "dsk-000000000027f022",
+      "status": "ok",
+      "result": {
+        "metric_name": "Skin tone logistic regression coefficient",
+        "metric_value": 0.27819490544551184,
+        "p_value": 0.0020278918235583365,
+        "n": 116160,
+        "assumptions": [
+          "Used complete cases for skin_tone, red_cards, and position",
+          "Defined red card outcome as binary indicator (red_cards > 0)",
+          "Controlled for position using dummy variables",
+          "Fitted logistic regression via maximum likelihood using scipy.optimize"
+        ],
+        "conclusion": "Based on logistic regression analysis of 116,160 rows, soccer referees are more likely to give red cards to dark-skin-toned players, as indicated by a statistically significant positive skin tone coefficient of 0.2782 with a p-value of 0.002."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns: skin_tone, red_cards, position\n    sub_df = df[['skin_tone', 'red_cards', 'position']].dropna().copy()\n\n    # Create binary red card outcome\n    sub_df['has_red_card'] = (sub_df['red_cards'] > 0).astype(int)\n\n    # Create dummy variables for 'position' (drop first category to avoid multicollinearity)\n    position_dummies = pd.get_dummies(sub_df['position'], prefix='position', drop_first=True, dtype=int)\n\n    n_used = int(len(sub_df))\n    \n    # Construct design matrix X including intercept, skin_tone, and position dummies\n    X_features = [np.ones(n_used), sub_df['skin_tone'].values]\n    for col in position_dummies.columns:\n        X_features.append(position_dummies[col].values)\n    \n    X = np.column_stack(X_features)\n    y = sub_df['has_red_card'].values\n\n    from scipy.optimize import minimize\n\n    def neg_log_likelihood(beta):\n        linear_pred = X @ beta\n        linear_pred = np.clip(linear_pred, -500, 500)\n        p = 1 / (1 + np.exp(-linear_pred))\n        eps = 1e-15\n        p = np.clip(p, eps, 1 - eps)\n        nll = -np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))\n        return nll\n\n    initial_beta = np.zeros(X.shape[1])\n    res = minimize(neg_log_likelihood, initial_beta, method='BFGS')\n    \n    beta_0, beta_1 = res.x[0], res.x[1]\n\n    # Calculate standard errors using inverse Hessian (Fisher Information matrix)\n    linear_pred = X @ res.x\n    linear_pred = np.clip(linear_pred, -500, 500)\n    p = 1 / (1 + np.exp(-linear_pred))\n    W = p * (1 - p)\n    \n    fisher_info = (X.T * W) @ X\n    try:\n        cov_matrix = np.linalg.inv(fisher_info)\n        standard_errors = np.sqrt(np.diagonal(cov_matrix))\n        z_scores = res.x / standard_errors\n        p_values = 2 * (1 - stats.norm.cdf(np.abs(z_scores)))\n        p_val = float(p_values[1])\n    except np.linalg.LinAlgError:\n        p_val = None\n\n    slope_or_coef = float(beta_1)\n\n    metric_name = \"Skin tone logistic regression coefficient\"\n    metric_value = slope_or_coef\n\n    assumptions = [\n        \"Used complete cases for skin_tone, red_cards, and position\",\n        \"Defined red card outcome as binary indicator (red_cards > 0)\",\n        \"Controlled for position using dummy variables\",\n        \"Fitted logistic regression via maximum likelihood using scipy.optimize\"\n    ]\n\n    # Save JSON result\n    out_dict = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n_used,\n        \"assumptions\": assumptions\n    }\n\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_dict, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(out_dict, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(8, 6))\n    \n    grouped = sub_df.groupby('skin_tone')['has_red_card'].agg(['mean', 'count', 'sum']).reset_index()\n    \n    plt.scatter(grouped['skin_tone'], grouped['mean'], color='black', alpha=0.7, label='Observed Proportion')\n    \n    skin_vals = np.linspace(sub_df['skin_tone'].min(), sub_df['skin_tone'].max(), 100)\n    # For visualization, hold control variables at their mean/reference values\n    X_pred_features = [np.ones(100), skin_vals]\n    for col in position_dummies.columns:\n        # Hold dummy variables at their mean in the dataset\n        X_pred_features.append(np.full(100, position_dummies[col].mean()))\n    \n    X_pred = np.column_stack(X_pred_features)\n    pred_linear = X_pred @ res.x\n    pred_linear = np.clip(pred_linear, -500, 500)\n    pred_probs = 1 / (1 + np.exp(-pred_linear))\n    \n    plt.plot(skin_vals, pred_probs, color='red', label='Logistic Fit (Adjusted for Position)')\n    \n    plt.xlabel(\"Skin Tone\")\n    plt.ylabel(\"Probability of Receiving a Red Card\")\n    plt.title(\"Red Card Probability vs. Skin Tone\")\n    plt.legend()\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-235526-1/script.py",
+        "chimney/20261208-235526-1/result.json",
+        "chimney/20261208-235526-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 2,
+    "total": 3,
+    "percent": 67
+  },
+  "note": "29 research teams studied these data. 20 found a link; 9 found no clear one (Silberzahn et al., 2018). As odds ratios, the chimneys here say 1.27 (main), 1.11 (league) and 1.32 (position). Is the coal right? We checked: counting games played as well puts league back at 1.27, a clear link."
+}

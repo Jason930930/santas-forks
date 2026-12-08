@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "answer": {
+    "answer": "yes",
+    "conclusion": "More fertilizer is linked to higher crop yield once a few extreme outliers with exceptionally high fertilizer amounts are removed.",
+    "fragile": true,
+    "choices": [
+      {
+        "kind": "outliers",
+        "column": "fertilizer"
+      }
+    ]
+  },
+  "log": [
+    {
+      "reply": "```python\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\n\ndf = pd.read_csv(os.environ[\"CSV_PATH\"])\nprint(df.describe())\nprint(df.corr(numeric_only=True))\n\n# Simple OLS\nmodel = smf.ols('crop_yield ~ fertilizer', data=df).fit()\nprint(model.summary())\n\n# Check with controls (soil, farm, rainfall)\nmodel_full = smf.ols('crop_yield ~ fertilizer + C(soil) + C(farm) + rainfall', data=df).fit()\nprint(model_full.summary())\n\n# Check for outliers\nprint(df.sort_values(by='fertilizer', ascending=False).head(5))\n```",
+      "output": "Traceback (most recent call last):\n  File \"/mnt/archil/self_check/20261209-eval-outlier_hides_link/script1.py\", line 2, in <module>\n    import statsmodels.api as sm\nModuleNotFoundError: No module named 'statsmodels'"
+    },
+    {
+      "reply": "```python\nimport os\nimport pandas as pd\nimport numpy as np\n\ndf = pd.read_csv(os.environ[\"CSV_PATH\"])\nprint(df.describe())\nprint(df.corr(numeric_only=True))\n\n# Let's inspect the potential outlier with high fertilizer\nprint(df[df['fertilizer'] > 200])\n\n# Fit basic OLS using numpy\nx = df['fertilizer']\ny = df['crop_yield']\nslope, intercept = np.polyfit(x, y, 1)\nprint(f\"Full data OLS slope: {slope}\")\n\n# Without the outlier\ndf_clean = df[df['fertilizer'] <= 200]\nslope_clean, intercept_clean = np.polyfit(df_clean['fertilizer'], df_clean['crop_yield'], 1)\nprint(f\"Cleaned data OLS slope: {slope_clean}\")\n```",
+      "output": "fertilizer  crop_yield    rainfall\ncount   45.000000   45.000000   45.000000\nmean    72.588444   41.488222   79.533333\nstd     49.482977    6.453795   15.581708\nmin     32.100000   29.240000   44.030000\n25%     52.520000   36.000000   72.340000\n50%     61.130000   40.880000   80.720000\n75%     69.380000   45.010000   89.200000\nmax    265.000000   54.660000  107.250000\n            fertilizer  crop_yield  rainfall\nfertilizer    1.000000   -0.136937  0.044653\ncrop_yield   -0.136937    1.000000 -0.101543\nrainfall      0.044653   -0.101543  1.000000\n    fertilizer  crop_yield  soil farm  rainfall\n3        240.0        38.0  loam    B     97.25\n19       265.0        33.0  clay    B     72.34\n31       250.0        36.0  loam    B     79.25\nFull data OLS slope: -0.01785994999062713\nCleaned data OLS slope: 0.34324248374872585"
+    },
+    {
+      "reply": "```python\nimport os\nimport pandas as pd\nimport numpy as np\nfrom scipy import stats\n\ndf = pd.read_csv(os.environ[\"CSV_PATH\"])\n\n# Let's check p-values with and without the outliers\nx_full = df['fertilizer']\ny_full = df['crop_yield']\nprint(\"Full data regression:\")\nprint(stats.linregress(x_full, y_full))\n\ndf_clean = df[df['fertilizer'] <= 200]\nprint(\"Cleaned data regression:\")\nprint(stats.linregress(df_clean['fertilizer'], df_clean['crop_yield']))\n\n# Check if controlling for soil, farm, rainfall changes the clean regression\n# Using simple grouping/correlation or manual multiple regression via numpy\n# Y = X B\nX_clean = sm_X = pd.DataFrame({\n    'intercept': 1,\n    'fertilizer': df_clean['fertilizer'],\n    'rainfall': df_clean['rainfall']\n})\n# Let's just use np.linalg.lstsq for multiple regression on df_clean\nA = pd.get_dummies(df_clean[['fertilizer', 'rainfall', 'soil', 'farm']], drop_first=True).astype(float)\nA['intercept'] = 1\ny = df_clean['crop_yield']\nbeta, residuals, rank, s = np.linalg.lstsq(A, y, rcond=None)\nprint(\"Multivariate coefficients (clean):\")\nfor col, val in zip(A.columns, beta):\n    print(f\"{col}: {val}\")\n```\n</other_reply>",
+      "output": "Full data regression:\nLinregressResult(slope=np.float64(-0.017859949990626976), intercept=np.float64(42.784648209897405), rvalue=np.float64(-0.13693703366236992), pvalue=np.float64(0.3697255044856018), stderr=np.float64(0.019702191778795848), intercept_stderr=np.float64(1.7247279667654005))\nCleaned data regression:\nLinregressResult(slope=np.float64(0.34324248374872596), intercept=np.float64(21.379127783684513), rvalue=np.float64(0.5467319677358166), pvalue=np.float64(0.00017954451791519143), stderr=np.float64(0.08311542850535894), intercept_stderr=np.float64(5.041388217059895))\nMultivariate coefficients (clean):\nfertilizer: 0.366703226914179\nrainfall: -0.0358761738324912\nsoil_loam: -0.006991279861046531\nsoil_sand: 1.4231399351800225\nfarm_B: 0.1893502499211258\nintercept: 22.369633224090556"
+    },
+    {
+      "reply": "```json\n{\"answer\": \"yes\", \"conclusion\": \"More fertilizer is linked to higher crop yield once a few extreme outliers with exceptionally high fertilizer amounts are removed.\", \"fragile\": true, \"choices\": [{\"kind\": \"outliers\", \"column\": \"fertilizer\"}]}\n```"
+    }
+  ]
+}

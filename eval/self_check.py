@@ -14,7 +14,6 @@ Scoring, fixed before the first run (compare.py):
 """
 import json
 import os
-import re
 import sys
 from datetime import date
 
@@ -54,7 +53,7 @@ def final(text):
     if "```python" in text:
         return None
     try:
-        r = json.loads(re.search(r"\{.*\}", text, re.S)[0])
+        r = json.JSONDecoder().raw_decode(text[text.index("{"):])[0]  # ignore anything after it
         return r if r["answer"] in ("yes", "no") and isinstance(r["fragile"], bool) and isinstance(r["choices"], list) else None
     except (TypeError, ValueError, KeyError):
         return None

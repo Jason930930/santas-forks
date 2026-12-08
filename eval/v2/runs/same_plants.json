@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "height_cm",
+        "label": "Drop height_cm outliers",
+        "why": "2 rows outside 22.48 to 48.46",
+        "prep": "df = df[df['height_cm'].isna() | df['height_cm'].between(22.482500000000005, 48.46249999999999)]"
+      },
+      "reason": "Dropping only two extreme values has minimal overall impact.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "height_cm",
+        "label": "Fill in missing height_cm",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['height_cm'] = df['height_cm'].fillna(df['height_cm'].median())"
+      },
+      "reason": "Adding missing data changes the sample size and mean.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "pot",
+        "label": "Control for pot",
+        "why": "pot has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "pot has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "shelf",
+        "label": "Control for shelf",
+        "why": "shelf has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Shelf location strongly impacts plant growth conditions.",
+      "picked": true
+    }
+  ],
+  "run_id": "20261209-001212-65b64c",
+  "question": "Does plant height differ with music on or off?",
+  "checkpoint": "cp-20261209-001212-65b64c",
+  "baseline": {
+    "run_id": "20261209-001212-65b64c",
+    "question": "Does plant height differ with music on or off?",
+    "csv_key": "data/ee731bf41cd09aee.csv",
+    "result": {
+      "metric_name": "Plant height difference (on minus off)",
+      "metric_value": -0.17446057087565947,
+      "p_value": 0.8955343300960019,
+      "n": 92,
+      "assumptions": [
+        "Used Welch's t-test for comparing plant heights between music on and off groups.",
+        "Dropped rows with missing values in music or height_cm columns."
+      ],
+      "conclusion": "The data do not show a clear answer because the plant height difference of -0.1745 is not statistically significant with p equal to 0.896."
+    },
+    "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables of interest based on the question: \"Does plant height differ with music on or off?\"\n# music: str ('on' / 'off')\n# height_cm: float64\n\n# Filter out rows missing either required value\nsubset = df[[\"music\", \"height_cm\"]].dropna()\nn = int(len(subset))\n\n# Separate groups\ngroup_on = subset[subset[\"music\"] == \"on\"][\"height_cm\"]\ngroup_off = subset[subset[\"music\"] == \"off\"][\"height_cm\"]\n\n# Perform independent t-test (Welch's t-test by default in scipy, which does not assume equal variance)\nt_stat, p_value = stats.ttest_ind(group_on, group_off, equal_var=False)\n\n# Metric value: Difference in means (Mean of 'on' minus Mean of 'off')\nmetric_value = float(group_on.mean() - group_off.mean())\np_value = float(p_value)\n\nmetric_name = \"Plant height difference (on minus off)\"\n\nassumptions = [\n    \"Used Welch's t-test for comparing plant heights between music on and off groups.\",\n    \"Dropped rows with missing values in music or height_cm columns.\",\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(6, 4))\nplt.hist(group_on, alpha=0.5, label=\"Music On\", bins=10, color=\"green\")\nplt.hist(group_off, alpha=0.5, label=\"Music Off\", bins=10, color=\"gray\")\nplt.xlabel(\"Plant Height (cm)\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Plant Height Distribution by Music Status\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+    "chart_key": "runs/20261209-001212-65b64c/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-001212-65b64c/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "height_cm",
+        "label": "Drop height_cm outliers",
+        "why": "2 rows outside 22.48 to 48.46",
+        "prep": "df = df[df['height_cm'].isna() | df['height_cm'].between(22.482500000000005, 48.46249999999999)]"
+      },
+      "reason": "Dropping only two extreme values has minimal overall impact.",
+      "branch": "20261209-001212-65b64c-outliers1",
+      "branch_disk": "dsk-000000000027f27b",
+      "status": "ok",
+      "result": {
+        "metric_name": "Plant height difference (on minus off)",
+        "metric_value": 1.131487854251013,
+        "p_value": 0.2450557969503454,
+        "n": 90,
+        "assumptions": [
+          "Used Welch's t-test for comparing plant heights between music on and off groups.",
+          "Dropped rows with missing values in music or height_cm columns."
+        ],
+        "conclusion": "The data do not show a clear answer because the plant height difference of 1.131 is not statistically significant with p = 0.245."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables of interest based on the question: \"Does plant height differ with music on or off?\"\n# music: str ('on' / 'off')\n# height_cm: float64\n\n# Filter out rows missing either required value\nsubset = df[[\"music\", \"height_cm\"]].dropna()\nn = int(len(subset))\n\n# Separate groups\ngroup_on = subset[subset[\"music\"] == \"on\"][\"height_cm\"]\ngroup_off = subset[subset[\"music\"] == \"off\"][\"height_cm\"]\n\n# Perform independent t-test (Welch's t-test by default in scipy, which does not assume equal variance)\nt_stat, p_value = stats.ttest_ind(group_on, group_off, equal_var=False)\n\n# Metric value: Difference in means (Mean of 'on' minus Mean of 'off')\nmetric_value = float(group_on.mean() - group_off.mean())\np_value = float(p_value)\n\nmetric_name = \"Plant height difference (on minus off)\"\n\nassumptions = [\n    \"Used Welch's t-test for comparing plant heights between music on and off groups.\",\n    \"Dropped rows with missing values in music or height_cm columns.\",\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(6, 4))\nplt.hist(group_on, alpha=0.5, label=\"Music On\", bins=10, color=\"green\")\nplt.hist(group_off, alpha=0.5, label=\"Music Off\", bins=10, color=\"gray\")\nplt.xlabel(\"Plant Height (cm)\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Plant Height Distribution by Music Status\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001240-1/prep.py",
+        "chimney/20261209-001240-1/input.csv",
+        "chimney/20261209-001240-1/script.py",
+        "chimney/20261209-001240-1/result.json",
+        "chimney/20261209-001240-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "height_cm",
+        "label": "Fill in missing height_cm",
+        "why": "8% of values are missing; those rows are normally skipped",
+        "prep": "df['height_cm'] = df['height_cm'].fillna(df['height_cm'].median())"
+      },
+      "reason": "Adding missing data changes the sample size and mean.",
+      "branch": "20261209-001212-65b64c-impute1",
+      "branch_disk": "dsk-000000000027f327",
+      "status": "ok",
+      "result": {
+        "metric_name": "Plant height difference (on minus off)",
+        "metric_value": -0.16148604269293543,
+        "p_value": 0.8950004687489502,
+        "n": 100,
+        "assumptions": [
+          "Used Welch's t-test for comparing plant heights between music on and off groups.",
+          "Dropped rows with missing values in music or height_cm columns."
+        ],
+        "conclusion": "The data do not show a clear answer because the plant height difference of -0.1615 across 100 rows is not statistically significant with a p-value of 0.895."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables of interest based on the question: \"Does plant height differ with music on or off?\"\n# music: str ('on' / 'off')\n# height_cm: float64\n\n# Filter out rows missing either required value\nsubset = df[[\"music\", \"height_cm\"]].dropna()\nn = int(len(subset))\n\n# Separate groups\ngroup_on = subset[subset[\"music\"] == \"on\"][\"height_cm\"]\ngroup_off = subset[subset[\"music\"] == \"off\"][\"height_cm\"]\n\n# Perform independent t-test (Welch's t-test by default in scipy, which does not assume equal variance)\nt_stat, p_value = stats.ttest_ind(group_on, group_off, equal_var=False)\n\n# Metric value: Difference in means (Mean of 'on' minus Mean of 'off')\nmetric_value = float(group_on.mean() - group_off.mean())\np_value = float(p_value)\n\nmetric_name = \"Plant height difference (on minus off)\"\n\nassumptions = [\n    \"Used Welch's t-test for comparing plant heights between music on and off groups.\",\n    \"Dropped rows with missing values in music or height_cm columns.\",\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(6, 4))\nplt.hist(group_on, alpha=0.5, label=\"Music On\", bins=10, color=\"green\")\nplt.hist(group_off, alpha=0.5, label=\"Music Off\", bins=10, color=\"gray\")\nplt.xlabel(\"Plant Height (cm)\")\nplt.ylabel(\"Frequency\")\nplt.title(\"Plant Height Distribution by Music Status\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001240-1/prep.py",
+        "chimney/20261209-001240-1/input.csv",
+        "chimney/20261209-001240-1/script.py",
+        "chimney/20261209-001240-1/result.json",
+        "chimney/20261209-001240-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "shelf",
+        "label": "Control for shelf",
+        "why": "shelf has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Shelf location strongly impacts plant growth conditions.",
+      "branch": "20261209-001212-65b64c-confounder2",
+      "branch_disk": "dsk-000000000027f2c2",
+      "status": "ok",
+      "result": {
+        "metric_name": "Plant height difference (on minus off)",
+        "metric_value": -0.4790982920413134,
+        "p_value": 0.7206273788670545,
+        "n": 92,
+        "assumptions": [
+          "Used OLS linear regression to test plant height difference between music on and off groups.",
+          "Controlled for shelf using dummy variables.",
+          "Dropped rows with missing values in height_cm, music, or shelf columns."
+        ],
+        "conclusion": "Based on the data, plant height difference with music on versus off was -0.4791, but because the result is not statistically significant (p = 0.721), the data do not show a clear answer."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: height_cm, music, shelf\n# Filter out rows missing any required value\nsubset = df[[\"height_cm\", \"music\", \"shelf\"]].dropna()\nn = int(len(subset))\n\n# Control for 'shelf' using multiple regression (OLS via numpy / scipy.stats.linregress or lstsq)\n# Since shelf is categorical, we create dummy variables.\n# music: 'on' vs 'off' -> binary indicator (on = 1, off = 0)\nmusic_numeric = (subset[\"music\"] == \"on\").astype(float)\nshelf_dummies = pd.get_dummies(subset[\"shelf\"], drop_first=True, dtype=float)\n\n# Design matrix X: intercept, music_on, shelf_dummies...\nX = pd.concat([pd.Series(1.0, index=subset.index, name=\"intercept\"), music_numeric.rename(\"music_on\"), shelf_dummies], axis=1)\ny = subset[\"height_cm\"]\n\n# Fit OLS using np.linalg.lstsq\nX_mat = X.to_numpy()\ny_mat = y.to_numpy()\nbeta, residuals, rank, singular = np.linalg.lstsq(X_mat, y_mat, rcond=None)\n\n# Degrees of freedom: n - number of parameters (columns in X)\np_params = X_mat.shape[1]\ndf_resid = n - p_params\n\n# Calculate standard errors and p-values\ny_pred = X_mat @ beta\nrss = np.sum((y_mat - y_pred) ** 2)\nif df_resid > 0:\n    mse = rss / df_resid\n    var_beta = mse * np.linalg.inv(X_mat.T @ X_mat).diagonal()\n    se_beta = np.sqrt(var_beta)\n    t_stats = beta / se_beta\n    p_values = 2 * (1 - stats.t.cdf(np.abs(t_stats), df=df_resid))\nelse:\n    p_values = np.zeros_like(beta)\n\n# The coefficient for music_on represents the difference (on minus off) controlling for shelf\nmetric_value = float(beta[1])\np_value = float(p_values[1])\n\nmetric_name = \"Plant height difference (on minus off)\"\n\nassumptions = [\n    \"Used OLS linear regression to test plant height difference between music on and off groups.\",\n    \"Controlled for shelf using dummy variables.\",\n    \"Dropped rows with missing values in height_cm, music, or shelf columns.\",\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Save result.json\nresult_json_path = os.path.join(out_dir, \"result.json\")\nwith open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Save chart to OUT_DIR/chart.png\nplt.figure(figsize=(6, 4))\ngroup_means = subset.groupby([\"shelf\", \"music\"])[\"height_cm\"].mean().unstack()\ngroup_means.plot(kind=\"bar\", ax=plt.gca(), color=[\"gray\", \"green\"])\nplt.xlabel(\"Shelf\")\nplt.ylabel(\"Mean Plant Height (cm)\")\nplt.title(\"Mean Plant Height by Shelf and Music Status\")\nplt.legend([\"Music Off\", \"Music On\"])\nplt.xticks(rotation=0)\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-001303-2/script.py",
+        "chimney/20261209-001303-2/result.json",
+        "chimney/20261209-001303-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "run_id": "20261208-235248-69cac0",
+  "question": "Are soccer referees more likely to give red cards to dark-skin-toned players?",
+  "checkpoint": "cp-20261208-235248-69cac0",
+  "baseline": {
+    "run_id": "20261208-235248-69cac0",
+    "question": "Are soccer referees more likely to give red cards to dark-skin-toned players?",
+    "csv_key": "data/10da8a980fd8d356.csv",
+    "result": {
+      "metric_name": "skin tone red cards correlation",
+      "metric_value": 0.008982898782228936,
+      "p_value": 0.0015183770190955472,
+      "n": 124621,
+      "assumptions": [
+        "Dropped rows missing skin_tone, red_cards, or games",
+        "Used Pearson correlation between skin_tone and red cards per game as the metric"
+      ],
+      "conclusion": "Based on 124,621 rows, there is a positive correlation of 0.008983 between skin tone and red cards given by soccer referees, with p = 0.002. This statistical significance does not imply causation."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n    \n    # Read the dataset\n    df = pd.read_csv(csv_path)\n    \n    # Identify variables needed: skin_tone, red_cards, and games (exposure/offset)\n    # We also need games to account for playing time if applicable, or we can analyze red_cards per game or total red cards.\n    # Let's check the question: \"Are soccer referees more likely to give red cards to dark-skin-toned players?\"\n    # We will use skin_tone as the independent variable (higher skin_tone values typically mean darker skin tone in this dataset structure,\n    # or let's treat skin_tone numerically or examine correlation/regression with red cards).\n    # To account for playing time, exposure (games) can be used in a Poisson regression or we can compute red cards per game,\n    # or run a correlation between skin_tone and red_cards / games.\n    # Let's drop rows missing skin_tone, red_cards, or games.\n    cols_needed = [\"skin_tone\", \"red_cards\", \"games\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n    \n    n = int(len(df_clean))\n    \n    # Assumptions list\n    assumptions = [\n        \"Dropped rows missing skin_tone, red_cards, or games\",\n        \"Used Pearson correlation between skin_tone and red cards per game as the metric\"\n    ]\n    \n    # Compute red cards per game to normalize for playing time exposure\n    # If games == 0, avoid division by zero (though games in soccer datasets are usually >= 1 if they played, let's inspect or handle safely)\n    df_clean = df_clean[df_clean[\"games\"] > 0]\n    n = int(len(df_clean))\n    \n    df_clean[\"red_cards_per_game\"] = df_clean[\"red_cards\"] / df_clean[\"games\"]\n    \n    # Calculate correlation between skin_tone and red_cards_per_game\n    corr, p_val = stats.pearsonr(df_clean[\"skin_tone\"], df_clean[\"red_cards_per_game\"])\n    \n    metric_name = \"skin tone red cards correlation\"\n    metric_value = float(corr)\n    p_value = float(p_val) if not np.isnan(p_val) else None\n    \n    # Save chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(df_clean[\"skin_tone\"], df_clean[\"red_cards_per_game\"], alpha=0.3, color=\"blue\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Red Cards per Game\")\n    ax.set_title(\"Skin Tone vs Red Cards per Game\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150, bbox_inches=\"tight\")\n    plt.close()\n    \n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n    \n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n        \n    print(json.dumps(result, ensure_ascii=False))\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261208-235248-69cac0/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261208-235248-69cac0/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "league",
+        "label": "Control for league",
+        "why": "league has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different leagues have different refereeing strictness and demographic distributions.",
+      "branch": "20261208-235248-69cac0-confounder1",
+      "branch_disk": "dsk-000000000027f0cb",
+      "status": "ok",
+      "result": {
+        "metric_name": "partial skin tone red cards correlation",
+        "metric_value": 0.0073006513292776624,
+        "p_value": 0.009959523051477515,
+        "n": 124621,
+        "assumptions": [
+          "Dropped rows missing skin_tone, red_cards, games, or league",
+          "Used partial correlation between skin_tone and red cards per game, controlling for league via dummy variables"
+        ],
+        "conclusion": "There is a positive correlation of 0.007301 between skin tone and red cards given by soccer referees, which is statistically significant with a p-value of 0.010 based on 124621 rows. This correlation does not imply that referees are more likely to give red cards because of skin tone."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n    \n    # Read the dataset\n    df = pd.read_csv(csv_path)\n    \n    # Identify variables needed: skin_tone, red_cards, games, and league (for controlling)\n    cols_needed = [\"skin_tone\", \"red_cards\", \"games\", \"league\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n    \n    # Filter out zero games to avoid division by zero\n    df_clean = df_clean[df_clean[\"games\"] > 0]\n    \n    # Compute red cards per game to normalize for playing time exposure\n    df_clean[\"red_cards_per_game\"] = df_clean[\"red_cards\"] / df_clean[\"games\"]\n    \n    # Control for 'league' using OLS regression residuals (partial correlation)\n    # 1. Regress red_cards_per_game on league dummies\n    league_dummies = pd.get_dummies(df_clean[\"league\"], drop_first=True, dtype=float)\n    X = league_dummies.copy()\n    X[\"const\"] = 1.0\n    \n    # Regress red_cards_per_game on X\n    beta_rc, _, _, _ = np.linalg.lstsq(X.values, df_clean[\"red_cards_per_game\"].values, rcond=None)\n    resid_rc = df_clean[\"red_cards_per_game\"].values - X.values @ beta_rc\n    \n    # Regress skin_tone on X\n    beta_st, _, _, _ = np.linalg.lstsq(X.values, df_clean[\"skin_tone\"].values, rcond=None)\n    resid_st = df_clean[\"skin_tone\"].values - X.values @ beta_st\n    \n    # Compute Pearson correlation between residuals (partial correlation)\n    partial_corr, _ = stats.pearsonr(resid_st, resid_rc)\n    \n    n = int(len(df_clean))\n    k = int(league_dummies.shape[1])  # number of control dummy variables\n    \n    # Degrees of freedom for partial correlation: n - 2 - k\n    df_deg = n - 2 - k\n    if df_deg > 0:\n        t_stat = partial_corr * np.sqrt(df_deg / (1.0 - partial_corr**2))\n        p_val = float(2.0 * (1.0 - stats.t.cdf(abs(t_stat), df_deg)))\n    else:\n        p_val = None\n        \n    metric_name = \"partial skin tone red cards correlation\"\n    metric_value = float(partial_corr)\n    p_value = float(p_val) if p_val is not None and not np.isnan(p_val) else None\n    \n    assumptions = [\n        \"Dropped rows missing skin_tone, red_cards, games, or league\",\n        \"Used partial correlation between skin_tone and red cards per game, controlling for league via dummy variables\"\n    ]\n    \n    # Save chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(resid_st, resid_rc, alpha=0.3, color=\"blue\")\n    ax.set_xlabel(\"Skin Tone (League-controlled residuals)\")\n    ax.set_ylabel(\"Red Cards per Game (League-controlled residuals)\")\n    ax.set_title(\"Partial Regression: Skin Tone vs Red Cards per Game\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150, bbox_inches=\"tight\")\n    plt.close()\n    \n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n    \n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n        \n    print(json.dumps(result, ensure_ascii=False))\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-235557-1/script.py",
+        "chimney/20261208-235557-1/result.json",
+        "chimney/20261208-235557-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "position",
+        "label": "Control for position",
+        "why": "position has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different positions commit more fouls and receive more cards.",
+      "branch": "20261208-235248-69cac0-confounder2",
+      "branch_disk": "dsk-000000000027f089",
+      "status": "ok",
+      "result": {
+        "metric_name": "skin tone red cards partial correlation",
+        "metric_value": 0.008173332237749013,
+        "p_value": 0.0053422761401304975,
+        "n": 116160,
+        "assumptions": [
+          "Dropped rows missing skin_tone, red_cards, games, or position",
+          "Controlled for position using dummy variables in a partial correlation / multiple regression framework",
+          "Used partial correlation between skin_tone and red cards per game (controlling for position) as the metric"
+        ],
+        "conclusion": "Based on 116,160 rows, there is a statistically significant positive partial correlation of 0.008173 between skin tone and red cards given by soccer referees. However, this correlation does not prove causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n    \n    # Read the dataset\n    df = pd.read_csv(csv_path)\n    \n    # Identify variables needed: skin_tone, red_cards, games, and position (control variable)\n    cols_needed = [\"skin_tone\", \"red_cards\", \"games\", \"position\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n    \n    # Filter out games == 0 to avoid division by zero\n    df_clean = df_clean[df_clean[\"games\"] > 0]\n    \n    # Assumptions list\n    assumptions = [\n        \"Dropped rows missing skin_tone, red_cards, games, or position\",\n        \"Controlled for position using dummy variables in a partial correlation / multiple regression framework\",\n        \"Used partial correlation between skin_tone and red cards per game (controlling for position) as the metric\"\n    ]\n    \n    df_clean[\"red_cards_per_game\"] = df_clean[\"red_cards\"] / df_clean[\"games\"]\n    \n    # We need to compute the partial correlation between skin_tone and red_cards_per_game, controlling for position.\n    # Position is categorical, so we one-hot encode it.\n    y = df_clean[\"red_cards_per_game\"].values\n    x = df_clean[\"skin_tone\"].values\n    \n    position_dummies = pd.get_dummies(df_clean[\"position\"], drop_first=True, dtype=float)\n    \n    # Combine control variables into a design matrix Z (including an intercept)\n    Z = position_dummies.values\n    # Add intercept column\n    Z = np.hstack([np.ones((Z.shape[0], 1)), Z])\n    \n    # Regress x on Z to get residuals\n    beta_x, _, _, _ = np.linalg.lstsq(Z, x, rcond=None)\n    x_res = x - Z @ beta_x\n    \n    # Regress y on Z to get residuals\n    beta_y, _, _, _ = np.linalg.lstsq(Z, y, rcond=None)\n    y_res = y - Z @ beta_y\n    \n    # Pearson correlation of residuals gives the partial correlation\n    corr, p_val = stats.pearsonr(x_res, y_res)\n    \n    # Degrees of freedom for partial correlation: n - 2 - k, where k is the number of control variables (columns in Z excluding intercept)\n    n = int(len(df_clean))\n    k = position_dummies.shape[1]\n    df_resid = n - 2 - k\n    \n    # Recalculate p-value using the correct t-distribution degrees of freedom\n    if df_resid > 0 and not np.isnan(corr):\n        t_stat = corr * np.sqrt(df_resid / (1 - corr**2)) if abs(corr) < 1 else np.inf\n        p_val = float(2 * (1 - stats.t.cdf(abs(t_stat), df_resid)))\n    else:\n        p_val = None\n        \n    metric_name = \"skin tone red cards partial correlation\"\n    metric_value = float(corr)\n    p_value = float(p_val) if p_val is not None and not np.isnan(p_val) else None\n    \n    # Save chart showing residuals or relationship\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(x_res, y_res, alpha=0.3, color=\"blue\")\n    ax.set_xlabel(\"Skin Tone (Residuals)\")\n    ax.set_ylabel(\"Red Cards per Game (Residuals)\")\n    ax.set_title(\"Skin Tone vs Red Cards per Game (Controlled for Position)\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150, bbox_inches=\"tight\")\n    plt.close()\n    \n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n    \n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n        \n    print(json.dumps(result, ensure_ascii=False))\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-235602-1/script.py",
+        "chimney/20261208-235602-1/result.json",
+        "chimney/20261208-235602-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "goals",
+        "label": "Control for goals",
+        "why": "goals moves with games (rank correlation +0.34)",
+        "prep": ""
+      },
+      "reason": "goals moves with games (rank correlation +0.34)",
+      "branch": "20261208-235248-69cac0-confounder3",
+      "branch_disk": "dsk-000000000027f0cc",
+      "status": "ok",
+      "result": {
+        "metric_name": "partial skin tone red cards corr",
+        "metric_value": 0.009058216206609222,
+        "p_value": 0.001385163179156601,
+        "n": 124621,
+        "assumptions": [
+          "Dropped rows missing skin_tone, red_cards, games, or goals",
+          "Filtered out players with 0 games",
+          "Used partial correlation between skin_tone and red cards per game, controlling for goals"
+        ],
+        "conclusion": "Based on an analysis of 124,621 rows, there is a positive correlation of 0.009058 between soccer referees giving red cards and dark-skin-toned players, which is statistically significant at the 0.05 level with a p-value of 0.001. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n    \n    # Read the dataset\n    df = pd.read_csv(csv_path)\n    \n    # Identify variables needed: skin_tone, red_cards, games, and goals (control variable)\n    cols_needed = [\"skin_tone\", \"red_cards\", \"games\", \"goals\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n    \n    # Filter out zero games to avoid division by zero\n    df_clean = df_clean[df_clean[\"games\"] > 0]\n    \n    # Compute red cards per game to normalize for playing time exposure\n    df_clean[\"red_cards_per_game\"] = df_clean[\"red_cards\"] / df_clean[\"games\"]\n    \n    n = int(len(df_clean))\n    \n    # Assumptions list\n    assumptions = [\n        \"Dropped rows missing skin_tone, red_cards, games, or goals\",\n        \"Filtered out players with 0 games\",\n        \"Used partial correlation between skin_tone and red cards per game, controlling for goals\"\n    ]\n    \n    # Calculate partial correlation controlling for goals\n    # We can do this via residuals of linear regressions on 'goals'\n    y = df_clean[\"red_cards_per_game\"].values\n    x = df_clean[\"skin_tone\"].values\n    z = df_clean[\"goals\"].values\n    \n    # Regress y on z\n    slope_yz, intercept_yz, _, _, _ = stats.linregress(z, y)\n    y_res = y - (slope_yz * z + intercept_yz)\n    \n    # Regress x on z\n    slope_xz, intercept_xz, _, _, _ = stats.linregress(z, x)\n    x_res = x - (slope_xz * z + intercept_xz)\n    \n    # Pearson correlation of residuals gives the partial correlation\n    corr, _ = stats.pearsonr(x_res, y_res)\n    \n    # Degrees of freedom for partial correlation: n - 2 - k, where k = number of controls (1 here)\n    k = 1\n    df_val = n - 2 - k\n    if df_val > 0:\n        t_stat = corr * np.sqrt(df_val / (1 - corr**2))\n        p_val = 2 * (1 - stats.t.cdf(np.abs(t_stat), df_val))\n    else:\n        p_val = float('nan')\n    \n    metric_name = \"partial skin tone red cards corr\"\n    metric_value = float(corr)\n    p_value = float(p_val) if not np.isnan(p_val) else None\n    \n    # Save chart showing relationship after controlling for goals (using residuals)\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(x_res, y_res, alpha=0.3, color=\"blue\")\n    ax.set_xlabel(\"Skin Tone (residualized)\")\n    ax.set_ylabel(\"Red Cards per Game (residualized)\")\n    ax.set_title(\"Skin Tone vs Red Cards per Game (Controlled for Goals)\")\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=150, bbox_inches=\"tight\")\n    plt.close()\n    \n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n    \n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n        \n    print(json.dumps(result, ensure_ascii=False))\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261208-235601-1/script.py",
+        "chimney/20261208-235601-1/result.json",
+        "chimney/20261208-235601-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  },
+  "note": "The same data, measured as red cards per game. Santa suggested the log of games too, but it makes no sense as a divisor, so we left it out and added goals."
+}

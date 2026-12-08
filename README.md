@@ -13,7 +13,28 @@ Santa is the analyst, and each choice is a chimney:
 
 [Full screenshot](docs/screenshot.png)
 
-## What it found in real data
+## 29 teams, one question, two answers
+
+In a [2018 study](https://doi.org/10.1177/2515245917747646), 29 research teams got the same soccer data and one question: are referees more likely to give red cards to dark-skin-toned players? **20 teams found a link. 9 found no clear one.**
+
+We sent the question down three chimneys, as a yes-or-no logistic regression on 124,621 player and referee pairs:
+
+| | Odds ratio | p | Answer |
+|---|---|---|---|
+| Main: the data as it came | 1.27 | 0.004 | a link |
+| Control for position 🎁 | 1.32 | 0.002 | a link |
+| **Control for league** 🪨 | **1.11** | 0.24 | **no clear link** |
+| *The study: middle of 29 teams* | *1.31* | | *20 yes, 9 unclear* |
+
+So one choice is enough to move from the 20 teams' answer to the 9's. The coal is a reason to look closer, not the answer. When we did, controlling for games played as well as league gave 1.27 (p = 0.008), a link again.
+
+What this does not show:
+
+- **Not the whole disagreement.** The teams also used different models. Their odds ratios ran from 0.89 to 2.93, and ours only from 1.11 to 1.32. The study's authors later [agreed](https://osf.io/ch27w/) that better estimates for the two highest, 2.88 and 2.93, are about 1.3.
+- **Not every way of asking splits.** Asked without naming a method, Gemini measured red cards per game, and all four chimneys agreed. We chose the yes-or-no version after exploring the data, because its answer changes.
+- **Not proof of bias.** A link does not show why. The same players appear in many rows, which these simple tests ignore.
+
+## More real data
 
 We asked two questions about 1,713 US colleges that mainly award bachelor's degrees.
 
@@ -43,30 +64,32 @@ We found the second question by exploring the data for one whose answer changes.
 
 ## Does it work?
 
-We tested it on ten small datasets whose answer is known. Six are traps, where one choice flips the answer. Four are clean, where no ordinary choice should.
+We tested it on 20 small datasets with known answers, in two batches. Twelve are traps, where one choice flips the answer. Eight are clean. One trap is real: Berkeley's 1973 admissions.
 
-**It caught 4 of 6 traps, with 0 false alarms in 4 clean cases.**
+We gave the same cases to a rival: one AI analyst, the same Gemini model, told to check its own work for outliers, missing values, skew and confounders. It could run up to three scripts of its own.
 
-| Trap | Main answer | Coal on the right chimney? |
-|---|---|---|
-| Berkeley admissions, 1973 (real): the gap goes away within departments | wrong | 🪨 caught |
-| A hidden cause: hot days raise ice cream sales and accidents | wrong | 🪨 caught |
-| Missing values that are not random | wrong | 🪨 caught |
-| Skewed incomes hide a link | wrong | 🪨 caught |
-| Two outliers fake a link | wrong | missed |
-| Typing errors hide a link | wrong | missed |
+| | Warned about the right choice | Warned, or had the right answer | False alarms |
+|---|---|---|---|
+| **Batch 2: Santa's Forks** | **5 of 6** | 5 of 6 | 0 of 4 |
+| Batch 2: self-checking AI | 2 of 6 | 5 of 6 | 0 of 4 |
+| Batch 1: Santa's Forks, older version | 4 of 6 | 4 of 6 | 0 of 4 |
+| Batch 1: self-checking AI | 4 of 6 | 4 of 6 | 0 of 4 |
 
-The rules found the risky choice in all six traps. In both misses, Gemini did not pick it as one of its three chimneys. In the app you can tick it yourself.
+**A self-checking AI got through as many traps. The difference is the warning.** In three batch 2 traps, it got the right answer without warning that the answer hung on a choice. Santa's Forks shows you the choice.
 
-The main answer is wrong in every trap because we built or chose them that way. The main path uses the data as it came, so this does not compare us with an AI that checks its own work. It is one run on a small set. Nine datasets are made up by us, who also wrote the rules.
+After batch 1 we gave every kind of risk its own chimney, because both misses were outliers that Gemini had not picked. Batch 2 is new data, committed with the scoring rules before either side ran it.
 
-We committed the cases and scoring rules before the first run, and kept the first finished run of each. [Every result](eval/results.md) · [How the cases are made](eval/make_cases.py)
+- **It is small.** Twelve traps, one run each, one small model. We made 19 of the 20 datasets, and we wrote the rules.
+- **Batch 2's miss.** Santa skipped a sensor's -999 error code. Dropping outliers in the other column removed the same rows and gave coal, but our rules do not count that. We have since fixed the cause, and did not rescore.
+- **One scoring change after the run.** An answer from the rival was right but had a stray bracket. We counted it, which took it from 4 to 5.
+
+[Both sides, case by case](eval/comparison.md) · Every chimney: [batch 1](eval/results.md), [batch 2](eval/v2/results.md) · How the cases are made: [batch 1](eval/make_cases.py), [batch 2](eval/v2/make_cases.py)
 
 ## How it works
 
 1. **Main chimney.** Gemini reads the column names and first rows, and writes a pandas script. It runs on Archil. If it crashes, Gemini sees the error and tries again, up to twice.
 2. **Find the forks.** Rules look for outliers, missing values, heavy skew and possible confounders in the columns that matter.
-3. **Pick the chimneys.** Gemini suggests up to three and says why. You can change the selection.
+3. **Pick the chimneys.** Each kind of risk found gets one, and Gemini ranks which to try. That makes three, or four if all four kinds turn up. You can change the selection.
 4. **Branch.** One checkpoint, then one Archil branch per chimney. Most chimneys run the same script on changed data, so the choice is the only difference. Controlling for a column needs an edited script.
 5. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the main one. If there is no test, the number must be within 20%. Otherwise it is coal.
 
@@ -105,7 +128,7 @@ Tests:
 ```powershell
 .venv\Scripts\python -m unittest discover tests      # offline
 .venv\Scripts\python scripts\smoke_test.py --offline # needs Archil, not Gemini
-.venv\Scripts\python eval\run_eval.py --score         # rescore the saved test runs, no keys
+.venv\Scripts\python eval\compare.py                 # rescore the saved test runs, no keys
 ```
 
 ## Limits
@@ -118,6 +141,10 @@ Tests:
 - **Branches stay.** The Archil CLI cannot delete branches or checkpoints. Finished paths are reused, and everything created is listed in `archil_manifest.jsonl`.
 
 ## Data
+
+[Many Analysts, One Data Set](https://osf.io/gvm2z/) (CC0). Silberzahn, R., Uhlmann, E. L., Martin, D. P., et al. (2018). *Advances in Methods and Practices in Psychological Science, 1*(3), 337–356. `scripts/build_redcards.py` rebuilds our file: one row per player and referee, for players with a skin tone rating. We average the two ratings, group positions, and leave out names, birthdays, clubs, photos and IDs.
+
+Berkeley: Bickel, P. J., Hammel, E. A., & O'Connell, J. W. (1975). *Science, 187*, 398–404. The counts are R's `UCBAdmissions`.
 
 [College Scorecard](https://collegescorecard.ed.gov/data/), US Department of Education, updated November 2, 2026. It is public data; its data.gov listings variously name CC0 and CC BY. `scripts/build_scorecard.py` rebuilds our file: open main campuses that mainly award bachelor's degrees. Each row is a college, so the results describe colleges, not individual graduates. Earnings are the median ten years after entry, for former students who are working. Cost is the published annual cost, before financial aid.
 
