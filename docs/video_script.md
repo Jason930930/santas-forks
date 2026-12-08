@@ -20,7 +20,7 @@ Target length: about 2 minutes 35 seconds. Say the English aloud; the Chinese is
 
 ## 2. The idea (0:22–0:45)
 
-**畫面：** 用滑鼠慢慢劃過四個煙囪，從左到右，最後停在禮物和煤炭上。
+**畫面：** 說「This is Santa's Forks」時按 **↻ Replay**，讓雪橇飛過、禮物和煤炭從火爐出來（約 7 秒）。說到 coal 時指冒煙的火爐。
 
 > This is Santa's Forks. Santa is the analyst, and every choice is a chimney. He goes down all of them. If a chimney gives the same answer as the main one, you get a gift. If the answer changes, you get a lump of coal. And coal is what you should check.
 
@@ -28,7 +28,7 @@ Target length: about 2 minutes 35 seconds. Say the English aloud; the Chinese is
 
 ## 3. A steady answer (0:45–1:08)
 
-**畫面：** 點左邊的「Do graduates of more expensive colleges earn more?」，停在綠色的「The same gift down every chimney」。
+**畫面：** 點左邊的「Do graduates of more expensive colleges earn more?」，動畫會自動播放，說到 four gifts 時四個火爐都會有禮物。
 
 > Here are over seventeen hundred US colleges, from the Department of Education. Do graduates of more expensive colleges earn more? Four chimneys, four gifts. They all say yes. That's a link, not proof that cost causes earnings. But at least it survived every choice we tried.
 
@@ -36,7 +36,7 @@ Target length: about 2 minutes 35 seconds. Say the English aloud; the Chinese is
 
 ## 4. The coal (1:08–1:48)
 
-**畫面：** 點左邊的「Do graduates of private nonprofit colleges…」。說到 coal 時指黑磚的煙囪，說到 chart 時指它下面的散布圖。
+**畫面：** 點左邊的「Do graduates of private nonprofit colleges…」。換頁時動畫會自動播放。說到 coal 時指冒煙的火爐，說到 chart 時往下捲到它下面的散布圖。
 
 > So we kept exploring, and tried another question. Do private nonprofit graduates earn more than public ones? Compared directly, there's no clear difference. But here's the coal. Compare colleges at the same cost, and private graduates earn about seventeen thousand six hundred dollars less a year. You can see it in the chart: at the same price, the blue public colleges tend to sit higher. Same data, same question, a different answer.
 

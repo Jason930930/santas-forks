@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 from santa import forks as fk
-from santa import sleigh
+from santa import scene, sleigh
 from santa.engine import CACHE
 
 ROOT = Path(__file__).resolve().parent
@@ -35,19 +35,14 @@ st.html("""<style>
 .sum.coal {border-left-color:#e0a93b;}
 .sum b {font-size:1.35rem; display:block; margin-bottom:4px; color:#fff;}
 .sum span {color:#c9d5e5;}
-.top {position:relative; height:74px; margin-bottom:-2px;}
-.top .sky {position:absolute; inset:0; text-align:center; font-size:38px; line-height:56px;}
-.top .sky.coal {filter:grayscale(1) brightness(.45) contrast(1.3) drop-shadow(0 0 5px #f0c264);}
-.top .snow {position:absolute; left:8%; right:8%; bottom:12px; height:12px; background:#f4f8ff; border-radius:8px 8px 3px 3px;}
-.top .cap {position:absolute; left:8%; right:8%; bottom:0; height:14px; background:#7d2a25;}
-.brick {min-height:156px; border-radius:4px; padding:12px 14px; color:#fff; background-color:#9c3a33;
-  background-image:linear-gradient(#7d2a2566 2px,transparent 2px),linear-gradient(90deg,#7d2a2566 2px,transparent 2px);
-  background-size:100% 22px,44px 22px;}
-.brick.coal {background-color:#3a3f4a; background-image:linear-gradient(#23272f88 2px,transparent 2px),
-  linear-gradient(90deg,#23272f88 2px,transparent 2px);}
-.brick h4 {margin:0 0 4px; padding:0; font-size:1.05rem; color:#fff;}
-.brick p {margin:0; font-size:.88rem; color:#ffe9e4;}
-.brick.coal p {color:#dfe5ee;}
+.card {min-height:76px;} @media (max-width:1700px) {.card {min-height:134px;}} @media (max-width:640px) {.card {min-height:0;}}
+.stColumn :is(.card, .ans, .tag), .stColumn [data-testid="stCaptionContainer"] {text-align:center;}
+.name {margin:0; color:#c9d5e5; font-size:.9rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.num {margin:0; color:#fff; font-size:2.3rem; line-height:1.25; text-align:center;}
+.lump {font-style:normal; display:inline-block; filter:grayscale(1) brightness(.4) contrast(1.3) drop-shadow(0 0 3px #f0c264);}
+.card h4 {margin:0 0 2px; padding:0; font-size:1.15rem; color:#fff;}
+.card p {margin:0; font-size:.9rem; color:#b9c7da;}
+.stMainBlockContainer {padding-top:3.2rem;}
 .ans {font-weight:700; color:#fff; font-size:1.05rem; margin:.2rem 0 0;}
 .tag {font-size:.88rem; color:#b9c7da; margin:0 0 .4rem;}
 .tag.coal {color:#f0c264;}
@@ -74,11 +69,12 @@ def summary(report):
 
 
 def chimney(report, title, why, result, coal, compared, path_id, code, prep=None):
-    icon, cls = ("🪨", " coal") if coal else ("🎁", "")
-    st.html(f'<div class="top"><div class="sky{cls}">{icon}</div><div class="snow"></div><div class="cap"></div></div>'
-            f'<div class="brick{cls}"><h4>{escape(title)}</h4><p>{escape(why)}</p></div>')
+    cls = " coal" if coal else ""
+    st.html(f'<div class="card"><h4>{escape(title)}</h4><p>{escape(why)}</p></div>')
     st.html(f'<p class="ans">{VERDICTS[fk.verdict(result)]}</p><p class="tag{cls}">{escape(compared)}</p>')
-    st.metric(result["metric_name"], f"{result['metric_value']:+,.0f}" if abs(result['metric_value']) >= 1000 else f"{result['metric_value']:+.3g}", help=result["metric_name"])
+    value, name = result["metric_value"], escape(result["metric_name"])
+    number = f"{value:+,.0f}" if abs(value) >= 1000 else f"{value:+.3g}"
+    st.html(f'<p class="name" title="{name}">{name}</p><p class="num">{number}</p>')
     st.caption(f"{p_text(result['p_value'])} · {result['n']} rows")
     chart = sleigh.chart_path(report["run_id"], path_id)
     if chart:
@@ -107,10 +103,11 @@ def route_map(report):
     for i, (label, sub, coal, status) in enumerate(rows):
         y = 42 + i * step
         color = "#8296b0" if status != "ok" else "#e0a93b" if coal else "#7fb685"
-        icon = "⚠️" if status != "ok" else "🪨" if coal else "🎁"
+        icon = (f'<text x="438" y="{y + 9}" font-size="26">⚠️</text>' if status != "ok" else
+                f'<g transform="translate(452 {y + 1}) scale(.6)">{scene.COAL if coal else scene.GIFT}</g>')
         label = "Main chimney" if i == 0 else label
         out.append(f'<path d="M211 {mid} C 320 {mid}, 320 {y}, 430 {y}" fill="none" stroke="{color}" stroke-width="3" '
-                   f'stroke-dasharray="{"none" if i == 0 else "8 5"}"/><text x="438" y="{y + 9}" font-size="26">{icon}</text>'
+                   f'stroke-dasharray="{"none" if i == 0 else "8 5"}"/>{icon}'
                    f'<text x="480" y="{y - 2}" fill="#fff" font-size="16">{escape(label)}</text>'
                    f'<text x="480" y="{y + 17}" fill="#8296b0" font-size="12">{escape(sub)}</text>')
     st.image("".join(out) + "</svg>", width="stretch")  # st.html would strip the SVG
@@ -119,14 +116,18 @@ def route_map(report):
 def show(report):
     cls, head, text = summary(report)
     st.subheader(report["question"])
-    st.html(f'<div class="sum {cls}"><b>{escape(head)}</b><span>{escape(text)}</span></div>')
+    st.html(f'<div class="sum {cls}"><b>{escape(head).replace("🪨", '<i class="lump">🪨</i>')}</b><span>{escape(text)}</span></div>')
 
     ok = [p for p in report["paths"] if p["status"] == "ok"]
     base = report["baseline"]
     cards = [None, *ok]
     for start in range(0, len(cards), 4):
         row = cards[start:start + 4]
-        for col, p in zip(st.columns(max(len(row), 2)), row):
+        columns = max(len(row), 2)
+        kinds = ["main" if p is None else "coal" if p["coal"] else "same" for p in row]
+        # Only fixed drawings go in here: unlike st.html, an iframe runs scripts. The run id makes a newly opened ride play.
+        st.iframe(scene.house(kinds, columns, nonce=f"{report['run_id']}-{start}"), height=scene.HEIGHT)
+        for col, p in zip(st.columns(columns), row):
             with col:
                 if p is None:
                     chimney(report, "Main chimney", "The data as it came", base["result"], False,

@@ -4,12 +4,14 @@
 
 Built for the Archil Holiday Hackathon.
 
-![Four analysis paths side by side. Three agree; controlling for cost changes the answer.](docs/screenshot.png)
+![Santa flies over four chimneys. Three gifts and one lump of coal come out of the fireplaces.](docs/chimneys.gif)
 
 Santa is the analyst, and each choice is a chimney:
 
 - 🎁 **Gift:** this path reaches the same answer as the main one.
 - 🪨 **Coal:** this path changes the answer. Check it before you trust either.
+
+[Full screenshot](docs/screenshot.png)
 
 ## What it found in real data
 
