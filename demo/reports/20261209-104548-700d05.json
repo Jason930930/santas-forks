@@ -1,0 +1,270 @@
+{
+  "note": "29 research teams studied these data. 20 found a link; 9 found no clear one (Silberzahn et al., 2018). As odds ratios, the chimneys here say 1.27 (main), 1.11 (league), 1.32 (position) and 1.28 (physical traits). Dig under the coal, account for games played too, and league says 1.29: a clear link again.",
+  "run_id": "20261209-104548-700d05",
+  "question": "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not.",
+  "checkpoint": "cp-20261209-104548-700d05",
+  "baseline": {
+    "run_id": "20261209-104548-700d05",
+    "question": "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not.",
+    "csv_key": "data/10da8a980fd8d356.csv",
+    "result": {
+      "metric_name": "Skin tone effect on red cards",
+      "metric_value": 0.24291279464773619,
+      "p_value": 0.004211304936809237,
+      "n": 124621,
+      "assumptions": [
+        "Used logistic regression to model red card probability against skin tone.",
+        "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+        "Dropped rows with missing values in required columns."
+      ],
+      "conclusion": "Based on an analysis of 124621 rows using logistic regression, there is a statistically significant positive effect of 0.2429 (p = 0.004) showing that soccer referees are more likely to give red cards to dark-skin-toned players, though this correlation does not prove causation."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone.\n    # Let's create a binary target variable: has_red_card\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone'\n    # Drop rows missing these variables\n    sub = df[['has_red_card', 'skin_tone']].dropna()\n    n = int(len(sub))\n\n    # Logistic regression: has_red_card ~ skin_tone\n    # Note: skin_tone is numeric (e.g. 0.0 to 1.0, where higher values often represent darker skin tone in this dataset).\n    model = smf.logit(\"has_red_card ~ skin_tone\", data=sub)\n    result = model.fit(disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression to model red card probability against skin tone.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Dropped rows with missing values in required columns.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Plot empirical probabilities across skin_tone bins or scatter with fitted curve\n    # Since skin_tone is discrete/continuous, let's group by skin_tone and calculate mean red card probability\n    grouped = sub.groupby('skin_tone')['has_red_card'].agg(['mean', 'count', 'std']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Proportion', zorder=5)\n\n    # Fitted values for curve\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    pred_df = pd.DataFrame({'skin_tone': st_vals})\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label='Logistic Fit', linewidth=2)\n\n    ax.set_title(\"Red Card Probability by Skin Tone\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Probability of Receiving a Red Card\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261209-104548-700d05/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-104548-700d05/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "league",
+        "label": "Control for league",
+        "why": "league has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'league' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "league has 4 groups and may affect the answer",
+      "branch": "20261209-104548-700d05-confounder1",
+      "branch_disk": "dsk-0000000000283b66",
+      "status": "ok",
+      "result": {
+        "metric_name": "Skin tone effect on red cards",
+        "metric_value": 0.10476063714596696,
+        "p_value": 0.24054995313054006,
+        "n": 124621,
+        "assumptions": [
+          "Used logistic regression to model red card probability against skin tone, controlling for league.",
+          "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+          "Dropped rows with missing values in required columns.",
+          "Included league as categorical dummy covariates."
+        ],
+        "conclusion": "Using logistic regression across 124621 rows of data, the skin tone effect on red cards was 0.1048 with a p-value of 0.241. Because this result is not statistically significant at the 0.05 level, the data do not show a clear answer as to whether soccer referees are more likely to give red cards to dark-skin-toned players."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone, controlling for league.\n    # Let's create a binary target variable: has_red_card\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone', 'league'\n    # Drop rows missing these variables\n    sub = df[['has_red_card', 'skin_tone', 'league']].dropna()\n    n = int(len(sub))\n\n    # Logistic regression: has_red_card ~ skin_tone + league\n    model = smf.logit(\"has_red_card + C(league) ~ skin_tone + C(league)\", data=sub) if False else smf.logit(\"has_red_card ~ skin_tone + C(league)\", data=sub)\n    result = model.fit(disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression to model red card probability against skin tone, controlling for league.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Dropped rows with missing values in required columns.\",\n        \"Included league as categorical dummy covariates.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Group by skin_tone and calculate mean red card probability for empirical view\n    grouped = sub.groupby('skin_tone')['has_red_card'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Proportion', zorder=5)\n\n    # Fitted values for curve (using reference league or population average, let's use the first league as reference or average effect)\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    ref_league = sub['league'].iloc[0]\n    pred_df = pd.DataFrame({'skin_tone': st_vals, 'league': ref_league})\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label=f'Logistic Fit (league={ref_league})', linewidth=2)\n\n    ax.set_title(\"Red Card Probability by Skin Tone (controlling for league)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Probability of Receiving a Red Card\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-104657-1/script.py",
+        "chimney/20261209-104657-1/result.json",
+        "chimney/20261209-104657-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true,
+      "dig": {
+        "checkpoint": "cp-20261209-104548-700d05-confounder1",
+        "paths": [
+          {
+            "fork": {
+              "id": "confounder1-confounder1",
+              "kind": "confounder",
+              "column": "position",
+              "label": "Control for position",
+              "why": "position has 4 groups and may affect the answer",
+              "prep": "",
+              "change": "control for the column 'position' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+              "risk": ""
+            },
+            "reason": "position has 4 groups and may affect the answer",
+            "branch": "20261209-104548-700d05-confounder1-confounder1",
+            "branch_disk": "dsk-0000000000283d87",
+            "status": "ok",
+            "result": {
+              "metric_name": "Skin tone effect on red cards",
+              "metric_value": 0.15230726756718513,
+              "p_value": 0.10769590460219826,
+              "n": 116160,
+              "assumptions": [
+                "Used logistic regression to model red card probability against skin tone, controlling for position and league.",
+                "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+                "Dropped rows with missing values in required columns.",
+                "Included position and league as categorical dummy covariates."
+              ],
+              "conclusion": "The data do not show a clear answer. The skin tone effect on red cards was 0.1523 with p = 0.108, which is not statistically significant at the 0.05 level."
+            },
+            "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone, controlling for position and league.\n    # Let's create a binary target variable: has_red_card\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone', 'position', 'league'\n    # Drop rows missing these variables\n    sub = df[['has_red_card', 'skin_tone', 'position', 'league']].dropna()\n    n = int(len(sub))\n\n    # Logistic regression: has_red_card ~ skin_tone + C(position) + C(league)\n    model = smf.logit(\"has_red_card ~ skin_tone + C(position) + C(league)\", data=sub)\n    result = model.fit(disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression to model red card probability against skin tone, controlling for position and league.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Dropped rows with missing values in required columns.\",\n        \"Included position and league as categorical dummy covariates.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Group by skin_tone and calculate mean red card probability for empirical view\n    grouped = sub.groupby('skin_tone')['has_red_card'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Proportion', zorder=5)\n\n    # Fitted values for curve (using reference position and league)\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    ref_position = sub['position'].iloc[0]\n    ref_league = sub['league'].iloc[0]\n    pred_df = pd.DataFrame({\n        'skin_tone': st_vals, \n        'position': ref_position, \n        'league': ref_league\n    })\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label=f'Logistic Fit (pos={ref_position}, league={ref_league})', linewidth=2)\n\n    ax.set_title(\"Red Card Probability by Skin Tone (controlling for position & league)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Probability of Receiving a Red Card\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+            "files": [
+              "chimney/20261209-110321-1/script.py",
+              "chimney/20261209-110321-1/result.json",
+              "chimney/20261209-110321-1/chart.png"
+            ],
+            "compared": "changed",
+            "coal": true,
+            "compared_parent": "same"
+          },
+          {
+            "fork": {
+              "id": "confounder1-model1",
+              "kind": "model",
+              "column": "red_cards",
+              "label": "Count red_cards",
+              "why": "red_cards goes up to 2; yes or no treats them all alike",
+              "prep": "",
+              "change": "model the count in 'red_cards' with Poisson regression and robust (HC0) standard errors in place of logistic regression; metric_value is the same predictor's coefficient",
+              "risk": ""
+            },
+            "reason": "red_cards goes up to 2; yes or no treats them all alike",
+            "branch": "20261209-104548-700d05-confounder1-model1",
+            "branch_disk": "dsk-0000000000283d14",
+            "status": "ok",
+            "result": {
+              "metric_name": "Skin tone effect on red cards",
+              "metric_value": 0.1022780680507661,
+              "p_value": 0.2606540543281691,
+              "n": 124621,
+              "assumptions": [
+                "Used Poisson regression to model red cards count against skin tone, controlling for league.",
+                "Used robust (HC0) standard errors for the Poisson regression.",
+                "Dropped rows with missing values in required columns.",
+                "Included league as categorical dummy covariates."
+              ],
+              "conclusion": "Based on 124,621 rows, the data do not show a clear answer regarding whether soccer referees are more likely to give red cards to dark-skin-toned players, as the result was not statistically significant with a p-value of 0.261."
+            },
+            "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Variables needed: 'red_cards', 'skin_tone', 'league'\n    # Drop rows missing these variables\n    sub = df[['red_cards', 'skin_tone', 'league']].dropna()\n    n = int(len(sub))\n\n    # Poisson regression: red_cards ~ skin_tone + C(league) with robust (HC0) standard errors\n    model = smf.poisson(\"red_cards ~ skin_tone + C(league)\", data=sub)\n    result = model.fit(cov_type='HC0', disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used Poisson regression to model red cards count against skin tone, controlling for league.\",\n        \"Used robust (HC0) standard errors for the Poisson regression.\",\n        \"Dropped rows with missing values in required columns.\",\n        \"Included league as categorical dummy covariates.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Group by skin_tone and calculate mean red cards for empirical view\n    grouped = sub.groupby('skin_tone')['red_cards'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Mean', zorder=5)\n\n    # Fitted values for curve (using reference league)\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    ref_league = sub['league'].iloc[0]\n    pred_df = pd.DataFrame({'skin_tone': st_vals, 'league': ref_league})\n    pred_counts = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_counts, color='red', label=f'Poisson Fit (league={ref_league})', linewidth=2)\n\n    ax.set_title(\"Red Cards Count by Skin Tone (controlling for league)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Mean Red Cards\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+            "files": [
+              "chimney/20261209-110321-1/script.py",
+              "chimney/20261209-110321-1/result.json",
+              "chimney/20261209-110321-1/chart.png"
+            ],
+            "compared": "changed",
+            "coal": true,
+            "compared_parent": "same"
+          },
+          {
+            "fork": {
+              "id": "confounder1-rate1",
+              "kind": "rate",
+              "column": "games",
+              "label": "Account for games",
+              "why": "More games means more chances for red_cards",
+              "prep": "",
+              "change": "take 'games' into account as exposure: use 'red_cards' per 'games', or in a logistic or count model add the log of 'games' as a covariate or offset",
+              "risk": ""
+            },
+            "reason": "More games means more chances for red_cards",
+            "branch": "20261209-104548-700d05-confounder1-rate1",
+            "branch_disk": "dsk-0000000000283d89",
+            "status": "ok",
+            "result": {
+              "metric_name": "Skin tone effect on red cards",
+              "metric_value": 0.25163119582440907,
+              "p_value": 0.005110511227275715,
+              "n": 124621,
+              "assumptions": [
+                "Used logistic regression via GLM to model red card probability against skin tone, controlling for league.",
+                "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+                "Included log of games played as an exposure offset in the model.",
+                "Dropped rows with missing values in required columns or with zero/negative games.",
+                "Included league as categorical dummy covariates."
+              ],
+              "conclusion": "Based on logistic regression using 124621 rows, there is a statistically significant positive correlation with a skin tone effect of 0.2516 (p = 0.005) showing that soccer referees are more likely to give red cards to dark-skin-toned players, though causation cannot be claimed from this correlation."
+            },
+            "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone, controlling for league, taking 'games' into account as exposure \n    # via an offset (log of games).\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone', 'league', 'games'\n    # Drop rows missing these variables (or where games <= 0 to avoid log(0))\n    sub = df[['has_red_card', 'skin_tone', 'league', 'games']].dropna()\n    sub = sub[sub['games'] > 0].copy()\n    \n    # Add log of games as exposure offset\n    sub['log_games'] = np.log(sub['games'])\n    \n    n = int(len(sub))\n\n    # Logistic regression with offset: has_red_card ~ skin_tone + C(league), offset = log_games\n    model = smf.glm(\n        \"has_red_card ~ skin_tone + C(league)\",\n        data=sub,\n        offset=sub['log_games'],\n        family=sm.families.Binomial()\n    )\n    result = model.fit()\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression via GLM to model red card probability against skin tone, controlling for league.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Included log of games played as an exposure offset in the model.\",\n        \"Dropped rows with missing values in required columns or with zero/negative games.\",\n        \"Included league as categorical dummy covariates.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Group by skin_tone and calculate mean red card rate (per game) for empirical view\n    sub['red_per_game'] = sub['has_red_card'] / sub['games']\n    grouped = sub.groupby('skin_tone')['red_per_game'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Red Cards per Game', zorder=5)\n\n    # Fitted values for curve (using reference league and 1 game exposure offset)\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    ref_league = sub['league'].iloc[0]\n    pred_df = pd.DataFrame({'skin_tone': st_vals, 'league': ref_league, 'log_games': np.log(1.0)})\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label=f'Logistic Fit (league={ref_league}, 1 game)', linewidth=2)\n\n    ax.set_title(\"Red Card Rate by Skin Tone (controlling for league and exposure)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Predicted Probability per Game\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+            "files": [
+              "chimney/20261209-110321-1/script.py",
+              "chimney/20261209-110321-1/result.json",
+              "chimney/20261209-110321-1/chart.png"
+            ],
+            "compared": "same",
+            "coal": false,
+            "compared_parent": "changed"
+          }
+        ]
+      }
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "position",
+        "label": "Control for position",
+        "why": "position has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'position' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Position affects tackling frequency and card rates independently of skin tone.",
+      "branch": "20261209-104548-700d05-confounder2",
+      "branch_disk": "dsk-0000000000283afc",
+      "status": "ok",
+      "result": {
+        "metric_name": "Skin tone effect on red cards",
+        "metric_value": 0.2781944589185525,
+        "p_value": 0.002027926767227084,
+        "n": 116160,
+        "assumptions": [
+          "Used logistic regression to model red card probability against skin tone and position.",
+          "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+          "Controlled for player position as categorical dummy variables.",
+          "Dropped rows with missing values in required columns."
+        ],
+        "conclusion": "Based on logistic regression analysis of 116,160 rows, there is a statistically significant positive correlation, with a skin tone effect measure of 0.2782 and p = 0.002, showing that soccer referees are more likely to give red cards to dark-skin-toned players."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone, controlling for position.\n    # Let's create a binary target variable: has_red_card\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone', 'position'\n    # Drop rows missing these variables\n    sub = df[['has_red_card', 'skin_tone', 'position']].dropna()\n    n = int(len(sub))\n\n    # Logistic regression with control for position: has_red_card ~ skin_tone + C(position)\n    model = smf.logit(\"has_red_card ~ skin_tone + C(position)\", data=sub)\n    result = model.fit(disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression to model red card probability against skin tone and position.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Controlled for player position as categorical dummy variables.\",\n        \"Dropped rows with missing values in required columns.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Plot empirical probabilities across skin_tone bins or scatter with fitted curve (marginalizing or holding position at reference)\n    grouped = sub.groupby('skin_tone')['has_red_card'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Proportion', zorder=5)\n\n    # Fitted values for curve using the reference category for position\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    reference_position = sub['position'].mode()[0]\n    pred_df = pd.DataFrame({'skin_tone': st_vals, 'position': reference_position})\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label=f'Logistic Fit (position={reference_position})', linewidth=2)\n\n    ax.set_title(\"Red Card Probability by Skin Tone (Controlled for Position)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Probability of Receiving a Red Card\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-104656-1/script.py",
+        "chimney/20261209-104656-1/result.json",
+        "chimney/20261209-104656-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "skin_tone",
+        "label": "Control for physical traits",
+        "why": "Player size affects tackling intensity and referee disciplinary actions, which can confound the relationship.",
+        "prep": "",
+        "change": "Include height and weight as covariates in the logistic regression formula alongside skin_tone.",
+        "risk": "confounder"
+      },
+      "reason": "Player size affects tackling intensity and referee disciplinary actions, which can confound the relationship.",
+      "branch": "20261209-104548-700d05-ai2",
+      "branch_disk": "dsk-0000000000283ba1",
+      "status": "ok",
+      "result": {
+        "metric_name": "Skin tone effect on red cards",
+        "metric_value": 0.24893546722808638,
+        "p_value": 0.0034716366601899294,
+        "n": 123868,
+        "assumptions": [
+          "Used logistic regression to model red card probability against skin tone, height, and weight.",
+          "Converted red_cards into a binary outcome (0 vs >=1 red cards).",
+          "Dropped rows with missing values in required columns."
+        ],
+        "conclusion": "Based on an analysis of 123,868 rows using logistic regression, there is a statistically significant positive correlation of 0.2489 (p = 0.003) between dark skin tone and the likelihood of soccer referees giving red cards. This data shows a positive association, but causation cannot be claimed from this correlation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # We need to predict whether a player receives a red card (red_cards > 0 vs red_cards == 0)\n    # based on skin_tone, height_cm, and weight_kg.\n    # Let's create a binary target variable: has_red_card\n    df['has_red_card'] = (df['red_cards'] > 0).astype(int)\n\n    # Variables needed: 'has_red_card', 'skin_tone', 'height_cm', 'weight_kg'\n    # Drop rows missing these variables\n    sub = df[['has_red_card', 'skin_tone', 'height_cm', 'weight_kg']].dropna()\n    n = int(len(sub))\n\n    # Logistic regression: has_red_card ~ skin_tone + height_cm + weight_kg\n    model = smf.logit(\"has_red_card ~ skin_tone + height_cm + weight_kg\", data=sub)\n    result = model.fit(disp=False)\n\n    # Extract metric value (coefficient of skin_tone) and p-value\n    coef = float(result.params['skin_tone'])\n    p_val = float(result.pvalues['skin_tone'])\n\n    metric_name = \"Skin tone effect on red cards\"\n    metric_value = coef\n\n    assumptions = [\n        \"Used logistic regression to model red card probability against skin tone, height, and weight.\",\n        \"Converted red_cards into a binary outcome (0 vs >=1 red cards).\",\n        \"Dropped rows with missing values in required columns.\"\n    ]\n\n    out_data = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Save result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(out_data, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(out_data, ensure_ascii=False))\n\n    # Save chart to OUT_DIR/chart.png\n    fig, ax = plt.subplots(figsize=(8, 6))\n\n    # Plot empirical probabilities across skin_tone bins or scatter with fitted curve\n    grouped = sub.groupby('skin_tone')['has_red_card'].agg(['mean', 'count']).reset_index()\n    \n    ax.scatter(grouped['skin_tone'], grouped['mean'], color='black', label='Observed Proportion', zorder=5)\n\n    # Fitted values for curve (holding height and weight at their means)\n    st_vals = np.linspace(sub['skin_tone'].min(), sub['skin_tone'].max(), 100)\n    pred_df = pd.DataFrame({\n        'skin_tone': st_vals,\n        'height_cm': sub['height_cm'].mean(),\n        'weight_kg': sub['weight_kg'].mean()\n    })\n    pred_probs = result.predict(pred_df)\n\n    ax.plot(st_vals, pred_probs, color='red', label='Logistic Fit (at mean height/weight)', linewidth=2)\n\n    ax.set_title(\"Red Card Probability by Skin Tone (Adjusted)\")\n    ax.set_xlabel(\"Skin Tone\")\n    ax.set_ylabel(\"Probability of Receiving a Red Card\")\n    ax.legend()\n    ax.grid(True, linestyle='--', alpha=0.5)\n\n    plt.tight_layout()\n    plt.savefig(os.path.join(out_dir, \"chart.png\"), dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-104657-1/script.py",
+        "chimney/20261209-104657-1/result.json",
+        "chimney/20261209-104657-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

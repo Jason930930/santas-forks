@@ -153,7 +153,7 @@ def method_forks(df, code, used_numbers, found, add):
                     add("rate", ex, f"Total {col}", f"The main answer divides by {ex}; totals do not",
                         change=f"use the total of {col!r} per row, without dividing by {ex!r}")
             else:
-                add("rate", ex, f"Count {col} per {ex}", f"More {ex} means more chances for {col}", change=(
+                add("rate", ex, f"Account for {ex}", f"More {ex} means more chances for {col}", change=(
                     f"take {ex!r} into account as exposure: use {col!r} per {ex!r}, or in a logistic or count model add the log of {ex!r} as a covariate or offset"))
 
 

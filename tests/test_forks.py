@@ -113,7 +113,7 @@ class NewForks(unittest.TestCase):
     def test_logistic_gets_a_count_model_and_exposure(self):
         got = self.kinds("# logistic\ndf['tone'], df['cards']")
         self.assertIn("model", got)
-        self.assertEqual(got["rate"].label, "Count cards per games")
+        self.assertEqual(got["rate"].label, "Account for games")
 
     def test_rate_gets_totals(self):
         self.assertEqual(self.kinds("df['cards'] / df['games']; df['tone']")["rate"].label, "Total cards")

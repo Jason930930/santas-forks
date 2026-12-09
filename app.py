@@ -304,10 +304,13 @@ if "go_to" in st.session_state:
     st.session_state.ride = st.session_state.pop("go_to")
 elif "ride" not in st.session_state:
     st.session_state.ride = next(iter(reports), NEW)
+asked = [r["question"] for r in reports.values()]
+names = {k: r["question"] + (f" ({k[4:6]}/{k[6:8]} {k[9:11]}:{k[11:13]})" if asked.count(r["question"]) > 1 else "")
+         for k, r in reports.items()}  # the radio mixes up options that read the same
 with st.sidebar:
     st.header("Sleigh rides")
     current = st.radio("Sleigh rides", [NEW, *reports], key="ride", label_visibility="collapsed",
-                       format_func=lambda k: "➕ New ride" if k == NEW else reports[k]["question"])
+                       format_func=lambda k: "➕ New ride" if k == NEW else names[k])
     if current != NEW and not st.session_state.get("job") and reports[current]["paths"]:
         st.divider()
         if st.button("Preview the wait", help="Acts out this saved ride in about 20 seconds. Nothing is sent to Gemini or Archil."):

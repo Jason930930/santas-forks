@@ -1,6 +1,8 @@
 """Gemini (free tier) writes the analysis script."""
+import json
 import os
 import re
+import time
 
 from dotenv import load_dotenv
 
@@ -44,6 +46,16 @@ class GeminiLLM:
         self.last_used = None
 
     def _flash_models(self) -> list[str]:
+        """Remembered for a day: on a bad day, listing them takes a minute."""
+        memo = ROOT / ".cache" / "models.json"
+        if memo.exists() and time.time() - memo.stat().st_mtime < 86_400:
+            return json.loads(memo.read_text("utf-8"))
+        models = self._list_flash_models()
+        memo.parent.mkdir(exist_ok=True)
+        memo.write_text(json.dumps(models), "utf-8")
+        return models
+
+    def _list_flash_models(self) -> list[str]:
         found = []
         for m in self.client.models.list():
             hit = re.fullmatch(r"models/(gemini-(\d+(?:\.\d+)?)-flash(-lite)?)", m.name or "")
