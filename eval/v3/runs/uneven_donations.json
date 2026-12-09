@@ -1,0 +1,234 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "region",
+        "label": "Control for region",
+        "why": "region has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'region' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "region has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "member",
+        "label": "Control for member",
+        "why": "member has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'member' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Membership status likely creates distinct donation baselines that must be controlled.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "donation",
+        "label": "Log of donation",
+        "why": "A few values are far larger than the rest (skew 9.2)",
+        "prep": "df['donation'] = np.log(df['donation'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "High skewness in donation amounts makes logarithmic transformation necessary.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "donation",
+        "label": "Use a rank test",
+        "why": "donation has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "compare the two groups with the Mann-Whitney U test in place of the t-test; metric_value is the rank-biserial correlation, positive when the group the script subtracts from tends to be higher",
+        "risk": ""
+      },
+      "reason": "Extreme donation values heavily skew averages, making rank tests more reliable.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "region",
+        "label": "Leave out west",
+        "why": "The biggest group in region: does the answer hold without it?",
+        "prep": "df = df[df['region'] != 'west']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in region: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "letter",
+        "label": "Use permutation test",
+        "why": "It avoids distributional assumptions, which is ideal for skewed financial data like donations.",
+        "prep": "",
+        "change": "Replace Welch's t-test with a permutation test to evaluate the difference in means.",
+        "risk": "method"
+      },
+      "reason": "It avoids distributional assumptions, which is ideal for skewed financial data like donations.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "letter",
+        "label": "Compare median donations instead",
+        "why": "The median is more robust to extreme donation amounts than the mean.",
+        "prep": "",
+        "change": "Calculate the difference in medians and use quantile regression or bootstrapping.",
+        "risk": "measure"
+      },
+      "reason": "The median is more robust to extreme donation amounts than the mean.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261209-111639-706cbc",
+  "question": "Do people who got the new letter donate a different amount?",
+  "checkpoint": "cp-20261209-111639-706cbc",
+  "baseline": {
+    "run_id": "20261209-111639-706cbc",
+    "question": "Do people who got the new letter donate a different amount?",
+    "csv_key": "data/473894f969b1d62e.csv",
+    "result": {
+      "metric_name": "Mean donation difference (new vs old)",
+      "metric_value": 62.51611965811968,
+      "p_value": 0.12097134741346945,
+      "n": 110,
+      "assumptions": [
+        "Used Welch's t-test for independent samples with unequal variances",
+        "Skipped rows with missing values in required columns",
+        "Did not remove outliers or transform data"
+      ],
+      "conclusion": "The data do not show a clear answer as to whether people who got the new letter donate a different amount, with a mean donation difference of 62.52 and p = 0.121."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: 'letter' and 'donation'\n# Skip rows missing either\nsubset = df[['letter', 'donation']].dropna()\nn_rows = int(len(subset))\n\n# Separate donations by letter type\nnew_letter_donations = subset.loc[subset['letter'] == 'new', 'donation'].astype(float)\nold_letter_donations = subset.loc[subset['letter'] == 'old', 'donation'].astype(float)\n\n# Perform independent two-sample t-test (Welch's t-test by default equal_var=False)\nt_stat, p_val = stats.ttest_ind(new_letter_donations, old_letter_donations, equal_var=False)\n\n# Metric value: difference in means (new minus old)\nmean_new = float(new_letter_donations.mean())\nmean_old = float(old_letter_donations.mean())\nmetric_value = float(mean_new - mean_old)\n\n# Assumptions made\nassumptions = [\n    \"Used Welch's t-test for independent samples with unequal variances\",\n    \"Skipped rows with missing values in required columns\",\n    \"Did not remove outliers or transform data\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"Mean donation difference (new vs old)\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_val),\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([old_letter_donations, new_letter_donations], labels=['Old Letter', 'New Letter'])\nax.set_title(\"Donation Amount by Letter Type\")\nax.set_ylabel(\"Donation\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261209-111639-706cbc/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-111639-706cbc/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "member",
+        "label": "Control for member",
+        "why": "member has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'member' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Membership status likely creates distinct donation baselines that must be controlled.",
+      "branch": "20261209-111639-706cbc-confounder2",
+      "branch_disk": "dsk-0000000000283f93",
+      "status": "failed",
+      "error": "RemoteProtocolError: <ConnectionTerminated error_code:0, last_stream_id:3, additional_data:None>"
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "donation",
+        "label": "Log of donation",
+        "why": "A few values are far larger than the rest (skew 9.2)",
+        "prep": "df['donation'] = np.log(df['donation'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "High skewness in donation amounts makes logarithmic transformation necessary.",
+      "branch": "20261209-111639-706cbc-log1",
+      "branch_disk": "dsk-0000000000283f6f",
+      "status": "ok",
+      "result": {
+        "metric_name": "Mean donation difference (new vs old)",
+        "metric_value": 0.9171296943139748,
+        "p_value": 0.0012424474740015895,
+        "n": 110,
+        "assumptions": [
+          "Used Welch's t-test for independent samples with unequal variances",
+          "Skipped rows with missing values in required columns",
+          "Did not remove outliers or transform data"
+        ],
+        "conclusion": "People who got the new letter donated a different amount, with a statistically significant positive mean donation difference of 0.9171."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: 'letter' and 'donation'\n# Skip rows missing either\nsubset = df[['letter', 'donation']].dropna()\nn_rows = int(len(subset))\n\n# Separate donations by letter type\nnew_letter_donations = subset.loc[subset['letter'] == 'new', 'donation'].astype(float)\nold_letter_donations = subset.loc[subset['letter'] == 'old', 'donation'].astype(float)\n\n# Perform independent two-sample t-test (Welch's t-test by default equal_var=False)\nt_stat, p_val = stats.ttest_ind(new_letter_donations, old_letter_donations, equal_var=False)\n\n# Metric value: difference in means (new minus old)\nmean_new = float(new_letter_donations.mean())\nmean_old = float(old_letter_donations.mean())\nmetric_value = float(mean_new - mean_old)\n\n# Assumptions made\nassumptions = [\n    \"Used Welch's t-test for independent samples with unequal variances\",\n    \"Skipped rows with missing values in required columns\",\n    \"Did not remove outliers or transform data\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"Mean donation difference (new vs old)\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_val),\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([old_letter_donations, new_letter_donations], labels=['Old Letter', 'New Letter'])\nax.set_title(\"Donation Amount by Letter Type\")\nax.set_ylabel(\"Donation\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-111701-1/prep.py",
+        "chimney/20261209-111701-1/input.csv",
+        "chimney/20261209-111701-1/script.py",
+        "chimney/20261209-111701-1/result.json",
+        "chimney/20261209-111701-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "donation",
+        "label": "Use a rank test",
+        "why": "donation has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "compare the two groups with the Mann-Whitney U test in place of the t-test; metric_value is the rank-biserial correlation, positive when the group the script subtracts from tends to be higher",
+        "risk": ""
+      },
+      "reason": "Extreme donation values heavily skew averages, making rank tests more reliable.",
+      "branch": "20261209-111639-706cbc-test1",
+      "branch_disk": "dsk-0000000000283f95",
+      "status": "ok",
+      "result": {
+        "metric_name": "Rank-biserial correlation (new vs old)",
+        "metric_value": 0.3654700854700854,
+        "p_value": 0.0011685183986420954,
+        "n": 110,
+        "assumptions": [
+          "Used Mann-Whitney U test to compare the two groups",
+          "Skipped rows with missing values in required columns",
+          "Did not remove outliers or transform data"
+        ],
+        "conclusion": "Yes, people who got the new letter donate a different amount, showing a positive rank-biserial correlation of 0.3655. This relationship is statistically significant with a p-value of 0.001 based on 110 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: 'letter' and 'donation'\n# Skip rows missing either\nsubset = df[['letter', 'donation']].dropna()\nn_rows = int(len(subset))\n\n# Separate donations by letter type\nnew_letter_donations = subset.loc[subset['letter'] == 'new', 'donation'].astype(float)\nold_letter_donations = subset.loc[subset['letter'] == 'old', 'donation'].astype(float)\n\n# Perform Mann-Whitney U test\nres_mwu = stats.mannwhitneyu(new_letter_donations, old_letter_donations, alternative='two-sided')\np_val = float(res_mwu.pvalue)\n\n# Rank-biserial correlation: r = 1 - (2 * U) / (n1 * n2)\n# Here group 1 is 'new' and group 2 is 'old'. \n# We subtract old from new or use appropriate orientation so that positive when the group subtracted from tends to be higher.\n# The prompt says: \"metric_value is the rank-biserial correlation, positive when the group the script subtracts from tends to be higher.\"\n# Let's compute U for new against old. res_mwu.statistic is the U corresponding to the first sample (new).\nn1 = len(new_letter_donations)\nn2 = len(old_letter_donations)\nu_stat = res_mwu.statistic\n\n# Rank-biserial correlation where new is group 1 and old is group 2:\n# If we want positive when 'new' tends to be higher:\n# Standard definition: r = (2 * U_new / (n1 * n2)) - 1 if U is computed such that max is n1*n2. \n# scipy's mannwhitneyu statistic is U for x (new). The maximum possible U is n1 * n2.\n# When new > old, U is large, so (2 * U / (n1 * n2)) - 1 is positive.\nmetric_value = float((2 * u_stat / (n1 * n2)) - 1)\n\n# Assumptions made\nassumptions = [\n    \"Used Mann-Whitney U test to compare the two groups\",\n    \"Skipped rows with missing values in required columns\",\n    \"Did not remove outliers or transform data\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"Rank-biserial correlation (new vs old)\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_val,\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\nax.boxplot([old_letter_donations, new_letter_donations], labels=['Old Letter', 'New Letter'])\nax.set_title(\"Donation Amount by Letter Type\")\nax.set_ylabel(\"Donation\")\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-111723-1/script.py",
+        "chimney/20261209-111723-1/result.json",
+        "chimney/20261209-111723-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 1,
+    "total": 3,
+    "percent": 33
+  }
+}

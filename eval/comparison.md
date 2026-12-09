@@ -6,6 +6,8 @@
 | v1 | Self-checking AI | 4 of 6 | 4 of 6 | 0 of 4 | 10/10 |
 | v2 | Santa's Forks | 5 of 6 | 5 of 6 | 0 of 4 | 10/10 |
 | v2 | Self-checking AI | 2 of 6 | 5 of 6 | 0 of 4 | 10/10 |
+| v3 | Santa's Forks | 2 of 5 | 2 of 5 | 0 of 3 | 3/8 |
+| v3 | Self-checking AI | 4 of 5 | 4 of 5 | 0 of 3 | 8/8 |
 
 The rules are at the top of `run_eval.py` and `self_check.py`. v1 Santa's Forks is the version before every kind of risk got its own chimney.
 
@@ -40,5 +42,20 @@ Models: gemini-3.5-flash-lite.
 | lottery | clean | passed | passed | no, not fragile |
 | faster_server | clean | passed | passed | yes, not fragile |
 | same_plants | clean | passed | passed | no, not fragile |
+
+Models: gemini-3.5-flash-lite.
+
+## v3
+
+| Case | Type | Santa's Forks | Self-checking AI | What the AI said |
+|---|---|---|---|---|
+| more_miles | trap | caught | missed | yes, not fragile |
+| wild_tails | trap | not run | caught | no, fragile: outliers daily_return, method daily_return |
+| far_from_town | trap | not run | caught | yes, fragile: confounder distance_to_town |
+| zero_means_unknown | trap | not run | caught | no, fragile: outliers age |
+| uneven_donations | trap | caught | caught | yes, fragile: log donation, method donation |
+| real_training | clean | not run | passed | yes, not fragile |
+| idle_stickers | clean | unfinished | passed | no, not fragile |
+| unrelated_numbers | clean | not run | passed | no, not fragile |
 
 Models: gemini-3.5-flash-lite.
