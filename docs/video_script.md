@@ -67,7 +67,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 7. Close (2:36–2:50)
 
-**畫面：** 回到第一個結果最上方，停在「1 lump of coal worth checking」。
+**畫面：** 捲到頁面最下方的「🎄 Santa's report」，停在粗體的那一句總結。
 
 > Santa's Forks won't tell you which answer is right. It tells you where to look before you trust one. Check your coal. Merry Christmas!
 

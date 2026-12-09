@@ -7,6 +7,7 @@ from pathlib import Path
 import streamlit as st
 
 from santa import forks as fk
+from santa import report as santa_summary
 from santa import scene, sleigh
 from santa.engine import CACHE
 from santa.job import Job, rehearse
@@ -51,6 +52,12 @@ st.html("""<style>
 .tag {font-size:.88rem; color:#b9c7da; margin:0 0 .4rem;}
 .tag.coal {color:#f0c264;}
 .ai {font-style:normal; color:#d9c2ff;}
+.report {background:#13243d; border:1px solid #2e4a6e; border-left:4px solid #c0392b; border-radius:10px; padding:18px 22px;}
+.report table {border-collapse:collapse; width:100%;}
+.report th {text-align:left; color:#9fb4cf; font-weight:600; padding:6px 18px 6px 0; vertical-align:top; white-space:nowrap; width:1%;}
+.report td {color:#eef3fa; padding:6px 0;}
+.report .bottom {font-size:1.15rem; font-weight:600; color:#fff; margin:14px 0 6px;}
+.report .caveat {color:#9fb4cf; font-size:.9rem; margin:0;}
 .say {color:#e6edf6; font-size:.95rem; margin:.3rem 0;}
 </style>""")
 
@@ -176,6 +183,16 @@ def show(report):
             for p in [q for x in ok for q in (x, *x.get("dig", {}).get("paths", [])) if q["status"] == "ok"]:
                 st.markdown(f"**{escape(p['fork']['label'])}** · `{p['branch']}` · `{p['branch_disk']}`")
                 st.code("\n".join(f"+ {f}" for f in p["files"]), language=None)
+    santa_report(report)
+
+
+def santa_report(report):
+    """Built from the saved numbers only, so it needs no keys."""
+    r = santa_summary.build(report)
+    st.subheader(r["title"])
+    rows = "".join(f"<tr><th>{escape(h)}</th><td>{escape(t)}</td></tr>" for h, t in r["lines"])
+    st.html(f'<div class="report"><table>{rows}</table><p class="bottom">{escape(r["bottom"])}</p>'
+            f'<p class="caveat">{escape(r["caveat"])}</p></div>')
 
 
 def dig_button(report, p):

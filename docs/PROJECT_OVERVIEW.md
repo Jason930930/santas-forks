@@ -76,6 +76,7 @@
 6. **判定禮物或煤炭**：方向和顯著性（p < 0.05）都跟主煙囪相同就是禮物，否則就是煤炭。沒有做檢定時，數值差在 20% 以內算相同。文字結論等數字算出來之後才寫。
 7. **呈現結果**：煙囪並排顯示，並播放火爐動畫，最後總結成「N lumps of coal worth checking」。
 8. **往下挖（Dig deeper）**：任何一根煙囪都可以再往下試最多 3 個選擇，各是它的子 branch，並標出跟主煙囪、跟上一層是否相同。總共兩層。
+9. **Santa's report**：頁面最下方的總結，列出主煙囪的答案、每一層的禮物和煤炭數、答案取決於哪個選擇、往下挖發現了什麼，最後一句提醒。只用存好的數字產生，不呼叫 AI；問題是中文時就用中文。
 
 ## 5. 系統架構
 
@@ -88,7 +89,7 @@
 | LLM | `santa/llm.py`：Gemini 免費方案；模型塞車時自動換成其他 Flash 模型 |
 | 儲存與執行 | `santa/archil_client.py`：Archil Python SDK |
 | 資料與 demo | `data/`（CSV）、`demo/`（存好的結果）、`scripts/`（重建資料、命令列工具） |
-| 測試 | `tests/`（26 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
+| 測試 | `tests/`（30 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
 | 文件 | `README.md`、`docs/video_script.md`（含 X 貼文草稿）、`docs/chimneys.gif`、`docs/screenshot.png` |
 
 **用到的 Archil 功能**
