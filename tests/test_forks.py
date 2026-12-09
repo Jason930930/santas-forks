@@ -100,7 +100,79 @@ class RatingScale(unittest.TestCase):
         df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [0.75] * 5})
         self.assertEqual(fk.detect(df, '"a"'), [])
         df = pd.DataFrame({"a": [i % 9 / 20 for i in range(95)] + [-999] * 5})
-        self.assertEqual([f.kind for f in fk.detect(df, '"a"')], ["outliers"])
+        self.assertEqual([f.kind for f in fk.detect(df, '"a"')], ["outliers", "cap"])
+
+
+class NewForks(unittest.TestCase):
+    df = pd.DataFrame({"tone": [i % 10 / 10 for i in range(100)], "cards": [0] * 70 + [1] * 25 + [3] * 5,
+                       "games": range(1, 101), "club": ["a"] * 40 + ["b"] * 30 + ["c"] * 30})
+
+    def kinds(self, code, **kw):
+        return {f.kind: f for f in fk.detect(self.df, code, **kw)}
+
+    def test_logistic_gets_a_count_model_and_exposure(self):
+        got = self.kinds("# logistic\ndf['tone'], df['cards']")
+        self.assertIn("model", got)
+        self.assertEqual(got["rate"].label, "Count cards per games")
+
+    def test_rate_gets_totals(self):
+        self.assertEqual(self.kinds("df['cards'] / df['games']; df['tone']")["rate"].label, "Total cards")
+
+    def test_no_test_no_method_forks(self):
+        self.assertFalse({"test", "model", "rate"} & set(self.kinds("# logistic\ndf['tone'], df['cards']", tested=False)))
+
+    def test_rank_test_needs_a_reason(self):
+        even = pd.DataFrame({"x": range(1, 21), "y": range(1, 21)})
+        self.assertEqual(fk.detect(even, "pearsonr(df['x'], df['y'])"), [])
+        odd = pd.DataFrame({"x": [*range(1, 20), 500], "y": range(1, 21)})
+        self.assertIn("test", [f.kind for f in fk.detect(odd, "pearsonr(df['x'], df['y'])")])
+
+    def test_groups_are_offered_not_ticked(self):
+        forks = fk.detect(self.df, "df['tone'], df['cards']")
+        sub = next(f for f in forks if f.kind == "subset")
+        self.assertEqual(set(apply(sub, self.df)["club"]), {"b", "c"})
+        self.assertNotIn("subset", [f.kind for f, _ in fk.choose(Choose.LLM(""), "q", forks)])
+
+    def test_cap_keeps_every_row(self):
+        df = pd.DataFrame({"x": [*range(1, 20), 500, None], "y": range(1, 22)})
+        out = apply(next(f for f in fk.detect(df, CODE) if f.kind == "cap"), df)
+        self.assertEqual(len(out), 21)
+        self.assertLess(out["x"].max(), 40)
+
+    def test_old_saved_forks_still_load(self):
+        self.assertEqual(fk.Fork("confounder1", "confounder", "g", "l", "w").category, "confounder")
+
+
+class Propose(unittest.TestCase):
+    idea = {"category": "subset", "label": "Only regular players", "columns": ["games"], "change": "keep rows with 5 games or more", "why": "Rates from one game are mostly noise."}
+
+    def propose(self, *ideas, verdict="YES"):
+        import json
+
+        class LLM:
+            def complete(_, prompt):
+                return verdict if "one word, YES or NO" in prompt else json.dumps(ideas)
+
+        return fk.propose(LLM(), "q", "info", "code", ["games", "cards"], [fk.Fork("subset1", "subset", "club", "Leave out a", "w")])
+
+    def test_good_one_is_kept(self):
+        (f,) = self.propose(self.idea)
+        self.assertEqual((f.id, f.kind, f.category, f.prep), ("ai1", "ai", "subset", ""))
+
+    def test_bad_ones_are_not(self):
+        for bad in ({"category": "vibes"}, {"columns": ["nope"]}, {"columns": []}, {"label": "Leave out a"}, {"label": ""}, {"change": 5},
+                    {"why": "To see if the result flips."}, {"why": "It lowers the p-value."}):
+            self.assertEqual(self.propose({**self.idea, **bad}), [], bad)
+
+    def test_second_look_can_refuse(self):
+        self.assertEqual(self.propose(self.idea, verdict="NO, it changes the question"), [])
+        self.assertEqual(self.propose(self.idea, verdict=""), [])
+
+    def test_at_most_two(self):
+        self.assertEqual(len(self.propose(*[{**self.idea, "label": f"idea {i}", "category": c} for i, c in enumerate(["subset", "method", "measure"])])), 2)
+
+    def test_nonsense(self):
+        self.assertEqual(self.propose("hello", None, 3), [])
 
 
 class Score(unittest.TestCase):

@@ -13,6 +13,7 @@ from santa.job import Job, rehearse
 
 ROOT = Path(__file__).resolve().parent
 UPLOAD = "Upload my own CSV"
+NEW = "new"
 SAMPLES = {  # name: (file, question)
     "Soccer red cards (29-team study)": ("redcards.csv", "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not."),
     "US colleges (College Scorecard)": ("college_scorecard_demo.csv", "Do graduates of more expensive colleges earn more?"),
@@ -49,6 +50,7 @@ st.html("""<style>
 .ans {font-weight:700; color:#fff; font-size:1.05rem; margin:.2rem 0 0;}
 .tag {font-size:.88rem; color:#b9c7da; margin:0 0 .4rem;}
 .tag.coal {color:#f0c264;}
+.ai {font-style:normal; color:#d9c2ff;}
 .say {color:#e6edf6; font-size:.95rem; margin:.3rem 0;}
 </style>""")
 
@@ -71,10 +73,14 @@ def summary(report):
     return "", "🎁 The same gift down every chimney", f"{tally} None of these choices changed it. That is not proof that it is right."
 
 
-def chimney(report, title, why, result, coal, compared, path_id, code, prep=None):
+def chimney(report, title, why, result, coal, compared, path_id, code, fork=None, parent=None):
+    """parent: for a sub-chimney, how its answer compares with the chimney above."""
     cls = " coal" if coal else ""
-    st.html(f'<div class="card"><h4>{escape(title)}</h4><p>{escape(why)}</p></div>')
-    st.html(f'<p class="ans">{VERDICTS[fk.verdict(result)]}</p><p class="tag{cls}">{escape(compared)}</p>')
+    fork = fork or {}
+    badge = '<em class="ai">✨ AI-proposed</em> ' if fork.get("kind") == "ai" else ""
+    st.html(f'<div class="card"><h4>{escape(title)}</h4><p>{badge}{escape(why)}</p></div>')
+    below = f'<p class="tag">{escape(parent)}</p>' if parent else ""
+    st.html(f'<p class="ans">{VERDICTS[fk.verdict(result)]}</p><p class="tag{cls}">{escape(compared)}</p>{below}')
     value, name = result["metric_value"], escape(result["metric_name"])
     number = f"{value:+,.0f}" if abs(value) >= 1000 else f"{value:+.3g}"
     st.html(f'<p class="name" title="{name}">{name}</p><p class="num">{number}</p>')
@@ -84,35 +90,44 @@ def chimney(report, title, why, result, coal, compared, path_id, code, prep=None
         st.image(str(chart))
     st.html(f'<p class="say">{escape(result.get("conclusion", ""))}</p>')
     with st.expander("How it was done"):
-        if prep:
+        if fork.get("prep"):
             st.caption("The one change to the data")
-            st.code(prep, language="python")
+            st.code(fork["prep"], language="python")
+        elif fork.get("change"):
+            st.caption(f"The one change to the script: {fork['change']}")
         st.caption("Analysis script")
         st.code(code, language="python", height=240)
 
 
 def route_map(report):
-    paths = report["paths"]
-    rows = [("main", "main disk", False, "ok")] + [
-        (p["fork"]["label"], p["branch"], p.get("coal", False), p["status"]) for p in paths]
+    rows = [(0, "Main chimney", "main disk", False, "ok")]
+    for p in report["paths"]:
+        rows.append((1, p["fork"]["label"], p["branch"], p.get("coal", False), p["status"]))
+        for c in p.get("dig", {}).get("paths", []):
+            rows.append((2, c["fork"]["label"], c["branch"], c.get("coal", False), c["status"]))
     step, height = 64, 64 * len(rows) + 20
-    mid = height / 2
-    out = [f'<svg width="900" height="{height}" viewBox="0 0 900 {height}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">',
+    mid, wide = height / 2, 900 + 110 * any(r[0] == 2 for r in rows)
+    out = [f'<svg width="{wide}" height="{height}" viewBox="0 0 {wide} {height}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">',
            f'<text x="30" y="{mid + 12}" font-size="36">🛷</text>',
            f'<line x1="78" y1="{mid}" x2="190" y2="{mid}" stroke="#8fb3d9" stroke-width="3"/>',
            f'<circle cx="200" cy="{mid}" r="11" fill="#f4f8ff"/>',
            f'<text x="200" y="{mid + 34}" fill="#b9c7da" font-size="13" text-anchor="middle">checkpoint</text>',
            f'<text x="200" y="{mid + 50}" fill="#8296b0" font-size="11" text-anchor="middle">{escape(report["checkpoint"] or "")}</text>']
-    for i, (label, sub, coal, status) in enumerate(rows):
-        y = 42 + i * step
+    above = 0
+    for i, (level, label, sub, coal, status) in enumerate(rows):
+        y, x = 42 + i * step, 430 + 110 * (level == 2)
         color = "#8296b0" if status != "ok" else "#e0a93b" if coal else "#7fb685"
-        icon = (f'<text x="438" y="{y + 9}" font-size="26">⚠️</text>' if status != "ok" else
-                f'<g transform="translate(452 {y + 1}) scale(.6)">{scene.COAL if coal else scene.GIFT}</g>')
-        label = "Main chimney" if i == 0 else label
-        out.append(f'<path d="M211 {mid} C 320 {mid}, 320 {y}, 430 {y}" fill="none" stroke="{color}" stroke-width="3" '
+        icon = (f'<text x="{x + 8}" y="{y + 9}" font-size="26">⚠️</text>' if status != "ok" else
+                f'<g transform="translate({x + 22} {y + 1}) scale(.6)">{scene.COAL if coal else scene.GIFT}</g>')
+        if level == 2:  # from a checkpoint under its parent's icon
+            line = f'M452 {above + 34} C 452 {y}, 480 {y}, {x} {y}'
+            out.append(f'<circle cx="452" cy="{above + 34}" r="6" fill="#f4f8ff"/>')
+        else:
+            line, above = f"M211 {mid} C 320 {mid}, 320 {y}, {x} {y}", y
+        out.append(f'<path d="{line}" fill="none" stroke="{color}" stroke-width="3" '
                    f'stroke-dasharray="{"none" if i == 0 else "8 5"}"/>{icon}'
-                   f'<text x="480" y="{y - 2}" fill="#fff" font-size="16">{escape(label)}</text>'
-                   f'<text x="480" y="{y + 17}" fill="#8296b0" font-size="12">{escape(sub)}</text>')
+                   f'<text x="{x + 50}" y="{y - 2}" fill="#fff" font-size="16">{escape(label)}</text>'
+                   f'<text x="{x + 50}" y="{y + 17}" fill="#8296b0" font-size="12">{escape(sub)}</text>')
     st.image("".join(out) + "</svg>", width="stretch")  # st.html would strip the SVG
 
 
@@ -141,7 +156,11 @@ def show(report):
                 else:
                     f = p["fork"]
                     chimney(report, f["label"], p["reason"], p["result"], p["coal"], COMPARED[p["compared"]],
-                            f["id"], p["code"], f["prep"])
+                            f["id"], p["code"], f)
+                    dig_button(report, p)
+    for p in ok:
+        if "dig" in p:
+            show_dig(report, p)
     for p in report["paths"]:
         if p["status"] != "ok":
             st.warning(f"Santa got stuck: {p['fork']['label']}. It is left out of the count. Send the sleigh again to retry.")
@@ -150,15 +169,49 @@ def show(report):
 
     if report["checkpoint"]:
         st.subheader("Sleigh route")
-        st.caption("Each extra chimney is a real Archil branch from one checkpoint, so no path can touch another's files.")
+        st.caption("Each extra chimney is a real Archil branch from a checkpoint, so no path can touch another's files. "
+                   "Dig deeper, and a branch grows branches of its own.")
         route_map(report)
         with st.expander("Files each branch added"):
-            for p in ok:
+            for p in [q for x in ok for q in (x, *x.get("dig", {}).get("paths", [])) if q["status"] == "ok"]:
                 st.markdown(f"**{escape(p['fork']['label'])}** · `{p['branch']}` · `{p['branch_disk']}`")
                 st.code("\n".join(f"+ {f}" for f in p["files"]), language=None)
 
 
+def dig_button(report, p):
+    subs = p.get("dig", {}).get("paths")
+    stuck = subs and any(c["status"] != "ok" for c in subs)
+    if subs and not stuck:
+        return
+    if st.button("Retry the stuck ones" if stuck else "⛏ Dig deeper", key=f"dig-{report['run_id']}-{p['fork']['id']}", width="stretch",
+                 disabled="job" in st.session_state,
+                 help=f"Try up to {sleigh.MAX_DIG} more choices on top of this one, on branches of its branch. Needs both API keys."):
+        st.session_state.go_to = NEW
+        start(Job("dig", [(p["fork"]["id"], p["fork"]["label"])], note=f"Digging deeper under: {p['fork']['label']}",
+                  work=lambda progress: sleigh.dig(report, p["fork"]["id"], progress=progress)))
+
+
+def show_dig(report, p):
+    subs = [c for c in p["dig"]["paths"] if c["status"] == "ok"]
+    st.subheader(f"⛏ Deeper: {p['fork']['label']}")
+    st.caption("Each one adds one more choice to this chimney's. Gift or coal still means: the same as the main answer, or not.")
+    if subs:
+        columns = max(len(subs), 2)
+        st.iframe(scene.house(["coal" if c["coal"] else "same" for c in subs], columns, nonce=f"{report['run_id']}-{p['fork']['id']}"), height=scene.HEIGHT)
+        for col, c in zip(st.columns(columns), subs):
+            with col:
+                f = c["fork"]
+                chimney(report, f"+ {f['label']}", c["reason"], c["result"], c["coal"], f"{COMPARED[c['compared']]} from the main chimney".replace("Same answer from", "Same answer as"),
+                        f["id"], c["code"], f, f"{COMPARED[c['compared_parent']]} from the one above".replace("Same answer from", "Same answer as"))
+    for c in p["dig"]["paths"]:
+        if c["status"] != "ok":
+            st.warning(f"Santa got stuck: {c['fork']['label']}.")
+
+
 def friendly(e):
+    if isinstance(e, sleigh.NothingToDig):
+        st.info(str(e))
+        return
     st.error("The sleigh could not finish. If the free AI model is busy, wait a minute and try again.")
     with st.expander("Details"):
         st.code(f"{type(e).__name__}: {e}"[:1500])
@@ -197,7 +250,7 @@ def new_ride():
     busy = job is not None
     if busy:
         watch()
-        if job.kind == "preview":
+        if job.kind in ("preview", "dig"):
             return
     else:
         st.html('<p class="lede">An AI analyst quietly makes choices for you, like what to do with outliers. One small choice can '
@@ -233,7 +286,11 @@ def new_ride():
     if not planned["options"]:
         st.info("Santa found no risky choices in this data, so there is only the main chimney.")
     for o in planned["options"]:
-        if st.checkbox(f"**{o['fork']['label']}**: {o['reason']}", value=o["picked"], key=f"{run_id}-{o['fork']['id']}", disabled=busy):
+        if o["fork"]["kind"] == "ai":
+            tag = " :violet-badge[✨ AI-proposed]"
+        else:
+            tag = ""
+        if st.checkbox(f"**{o['fork']['label']}**: {o['reason']}{tag}", value=o["picked"], key=f"{run_id}-{o['fork']['id']}", disabled=busy):
             chosen.append((o["fork"]["id"], o["fork"]["label"]))
     if st.button("Send the sleigh 🛷", type="primary", disabled=busy):
         ids = [i for i, _ in chosen]
@@ -243,7 +300,6 @@ def new_ride():
 
 st.title("🎅 Santa's Forks")
 reports = {r["run_id"]: r for r in sleigh.load_reports()}
-NEW = "new"
 if "go_to" in st.session_state:
     st.session_state.ride = st.session_state.pop("go_to")
 elif "ride" not in st.session_state:

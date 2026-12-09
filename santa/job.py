@@ -41,10 +41,10 @@ class Job:
         self._thread.start()
         return self
 
-    def progress(self, chimney: str, stage: str, face: str = "stuck") -> None:
-        """face is main, same or coal once the stage is done."""
+    def progress(self, chimney: str, stage: str, face: str = "stuck", title: str = "") -> None:
+        """face is main, same or coal once the stage is done. A new id adds a chimney, with that title."""
         with self._lock:
-            c = self._chimneys[chimney]
+            c = self._chimneys.setdefault(chimney, {"id": chimney, "title": title, "depth": 0.0})
             c["stage"], c["face"] = stage, face
             c["depth"] = max(c["depth"], STAGES[stage][0])  # Santa never climbs back up
 

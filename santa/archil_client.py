@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REGION = "aws-us-east-1"
 DISK_ID = "dsk-000000000027ca6b"
 MOUNT = "/mnt/archil"  # where exec mounts the disk; also exec's working directory
-PACKAGES = "pandas==2.3.3 matplotlib scipy"  # 2.3.3 is the last pandas for exec's Python 3.10
+PACKAGES = "pandas==2.3.3 matplotlib scipy statsmodels"  # 2.3.3 is the last pandas for exec's Python 3.10
 PYLIB = f"{MOUNT}/.pylib"
 READY_KEY = ".pylib/.ready"
 

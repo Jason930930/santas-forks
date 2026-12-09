@@ -180,5 +180,5 @@ def stuck() -> str:
 
 def live_data(job, columns: int, clock: str) -> dict:
     faces = {kind: chimney(kind, 0, f'<g class="pop">{SANTA}</g>') for kind in LABELS}
-    return {"job": job.id, "columns": columns, "chimneys": job.chimneys(), "note": job.note, "clock": clock, "defs": DEFS,
+    return {"job": f"{job.id}-{columns}", "columns": columns, "chimneys": job.chimneys(), "note": job.note, "clock": clock, "defs": DEFS,
             "faces": {"stuck": stuck(), **faces}, "top": TOP, "bottom": BOTTOM}

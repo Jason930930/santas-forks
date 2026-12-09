@@ -6,11 +6,11 @@ from dotenv import load_dotenv
 
 from .archil_client import ROOT, ConfigError
 
-PROMPT_VERSION = "4"
+PROMPT_VERSION = "5"
 
 RULES = """You are a careful data analyst. Write ONE complete Python 3.10 script that answers the question.
 
-- pandas, numpy, scipy and matplotlib are the only third-party packages. There is no internet.
+- pandas, numpy, scipy, statsmodels and matplotlib are the only third-party packages. There is no internet.
 - Read the UTF-8 CSV at os.environ["CSV_PATH"]. Write files only under os.environ["OUT_DIR"], which exists.
 - Use the data as it is: do not remove outliers, fill in missing values or transform columns. Skip only rows that are
   missing a value you need. Read nothing but CSV_PATH, whose rows may change between runs.
@@ -107,12 +107,10 @@ def write_conclusion(llm, question: str, result: dict) -> str:
     ).strip()
 
 
-def control_for(llm, profile: str, question: str, code: str, column: str, failed: tuple[str, str] | None = None) -> str:
-    """The baseline script, changed to control for one column."""
+def vary(llm, profile: str, question: str, code: str, change: str, failed: tuple[str, str] | None = None) -> str:
+    """The baseline script, changed in one way."""
     return write_script(
         llm, profile,
-        f"{question}\n\nAnswer with the script below, changed in ONE way: control for the column {column!r} (for example "
-        "a regression with it as a covariate, as dummy variables if it is categorical). metric_value must stay the same kind of number in the same unit and direction: "
-        "a correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a "
-        "difference. p_value must be its p-value, counting every control: a partial correlation with k control variables has "
-        f"n - 2 - k degrees of freedom, not n - 2.\n<baseline>\n{code}</baseline>", failed)
+        f"{question}\n\nAnswer with the script below, changed in ONE way (this overrides the rules above on using the data as it "
+        f"is): {change}.\nKeep everything else. metric_value must keep its meaning of plus and minus, and its unit unless the change itself needs "
+        f"another. p_value must be the p-value of that number.\n<baseline>\n{code}</baseline>", failed)
