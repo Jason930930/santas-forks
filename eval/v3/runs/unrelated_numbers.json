@@ -1,0 +1,347 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "pages_read",
+        "label": "Drop pages_read outliers",
+        "why": "6 rows outside -22.3 to 65.41",
+        "prep": "df = df[df['pages_read'].isna() | df['pages_read'].between(-22.29625, 65.41375)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "6 rows outside -22.3 to 65.41",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "steps",
+        "label": "Drop steps outliers",
+        "why": "9 rows outside -2365 to 1.269e+04",
+        "prep": "df = df[df['steps'].isna() | df['steps'].between(-2365.1912499999994, 12686.09875)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping step outliers directly removes the extreme leverage points.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "pet",
+        "label": "Control for pet",
+        "why": "pet has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'pet' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Controlling for pet adjusts for group differences in the relationship.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "season",
+        "label": "Control for season",
+        "why": "season has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'season' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "season has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "steps",
+        "label": "Log of steps",
+        "why": "A few values are far larger than the rest (skew 3.0)",
+        "prep": "df['steps'] = np.log(df['steps'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Log transforming steps reduces the heavy right skew.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "steps",
+        "label": "Use a rank test",
+        "why": "steps has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Rank test avoids the strong pull of step extremes.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "pages_read",
+        "label": "Cap pages_read outliers",
+        "why": "Pull 6 extreme values in to the edge instead of dropping them",
+        "prep": "df['pages_read'] = df['pages_read'].clip(-22.29625, 65.41375)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 6 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap2",
+        "kind": "cap",
+        "column": "steps",
+        "label": "Cap steps outliers",
+        "why": "Pull 9 extreme values in to the edge instead of dropping them",
+        "prep": "df['steps'] = df['steps'].clip(-2365.1912499999994, 12686.09875)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 9 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "pet",
+        "label": "Leave out dog",
+        "why": "The biggest group in pet: does the answer hold without it?",
+        "prep": "df = df[df['pet'] != 'dog']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in pet: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "pages_read",
+        "label": "Linear regression analysis",
+        "why": "Regression quantifies the expected change in steps per additional page read.",
+        "prep": "",
+        "change": "Replace scipy.stats.pearsonr with statsmodels OLS regression of steps on pages_read.",
+        "risk": "method"
+      },
+      "reason": "Regression quantifies the expected change in steps per additional page read.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "pages_read",
+        "label": "Spearman rank correlation",
+        "why": "Spearman correlation captures monotonic relationships without assuming strict linearity.",
+        "prep": "",
+        "change": "Replace stats.pearsonr with stats.spearmanr to evaluate monotonic association.",
+        "risk": "measure"
+      },
+      "reason": "Spearman correlation captures monotonic relationships without assuming strict linearity.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261209-111924-1c5f24",
+  "question": "Are pages read linked to steps walked?",
+  "checkpoint": "cp-20261209-111924-1c5f24",
+  "baseline": {
+    "run_id": "20261209-111924-1c5f24",
+    "question": "Are pages read linked to steps walked?",
+    "csv_key": "data/a5e148f523570604.csv",
+    "result": {
+      "metric_name": "Correlation between pages read and steps",
+      "metric_value": 0.01037646087464635,
+      "p_value": 0.918389358002842,
+      "n": 100,
+      "assumptions": [
+        "Used Pearson correlation to measure the linear association between pages read and steps walked.",
+        "Dropped rows with missing values in pages_read or steps.",
+        "Treated data as numeric without outlier removal or transformation."
+      ],
+      "conclusion": "The correlation between pages read and steps walked is 0.01038, but since the result is not statistically significant at 0.05 with a p-value of 0.918, the data do not show a clear answer."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Drop rows missing required columns\n    cols_needed = [\"pages_read\", \"steps\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n\n    n = int(len(df_clean))\n\n    # Calculate Pearson correlation and p-value\n    x = df_clean[\"pages_read\"]\n    y = df_clean[\"steps\"]\n    r_val, p_val = stats.pearsonr(x, y)\n\n    metric_value = float(r_val)\n    p_value = float(p_val)\n\n    metric_name = \"Correlation between pages read and steps\"\n\n    assumptions = [\n        \"Used Pearson correlation to measure the linear association between pages read and steps walked.\",\n        \"Dropped rows with missing values in pages_read or steps.\",\n        \"Treated data as numeric without outlier removal or transformation.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_json_path = os.path.join(out_dir, \"result.json\")\n    with open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, alpha=0.7, edgecolor=\"k\")\n    plt.xlabel(\"Pages Read\")\n    plt.ylabel(\"Steps Walked\")\n    plt.title(\"Pages Read vs Steps Walked\")\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261209-111924-1c5f24/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-111924-1c5f24/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "steps",
+        "label": "Drop steps outliers",
+        "why": "9 rows outside -2365 to 1.269e+04",
+        "prep": "df = df[df['steps'].isna() | df['steps'].between(-2365.1912499999994, 12686.09875)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping step outliers directly removes the extreme leverage points.",
+      "branch": "20261209-111924-1c5f24-outliers2",
+      "branch_disk": "dsk-00000000002841ba",
+      "status": "ok",
+      "result": {
+        "metric_name": "Correlation between pages read and steps",
+        "metric_value": 0.03291496423337552,
+        "p_value": 0.7567646558446813,
+        "n": 91,
+        "assumptions": [
+          "Used Pearson correlation to measure the linear association between pages read and steps walked.",
+          "Dropped rows with missing values in pages_read or steps.",
+          "Treated data as numeric without outlier removal or transformation."
+        ],
+        "conclusion": "The data do not show a clear answer because the correlation of 0.03291 between pages read and steps walked is not statistically significant with a p-value of 0.757."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Drop rows missing required columns\n    cols_needed = [\"pages_read\", \"steps\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n\n    n = int(len(df_clean))\n\n    # Calculate Pearson correlation and p-value\n    x = df_clean[\"pages_read\"]\n    y = df_clean[\"steps\"]\n    r_val, p_val = stats.pearsonr(x, y)\n\n    metric_value = float(r_val)\n    p_value = float(p_val)\n\n    metric_name = \"Correlation between pages read and steps\"\n\n    assumptions = [\n        \"Used Pearson correlation to measure the linear association between pages read and steps walked.\",\n        \"Dropped rows with missing values in pages_read or steps.\",\n        \"Treated data as numeric without outlier removal or transformation.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_json_path = os.path.join(out_dir, \"result.json\")\n    with open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, alpha=0.7, edgecolor=\"k\")\n    plt.xlabel(\"Pages Read\")\n    plt.ylabel(\"Steps Walked\")\n    plt.title(\"Pages Read vs Steps Walked\")\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-113028-1/prep.py",
+        "chimney/20261209-113028-1/input.csv",
+        "chimney/20261209-113028-1/script.py",
+        "chimney/20261209-113028-1/result.json",
+        "chimney/20261209-113028-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "pet",
+        "label": "Control for pet",
+        "why": "pet has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'pet' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Controlling for pet adjusts for group differences in the relationship.",
+      "branch": "20261209-111924-1c5f24-confounder1",
+      "branch_disk": "dsk-00000000002841b8",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation controlling for pet",
+        "metric_value": 0.006386608378494132,
+        "p_value": 0.9497157297285319,
+        "n": 100,
+        "assumptions": [
+          "Used partial correlation between pages read and steps walked controlling for pet.",
+          "Dropped rows with missing values in pages_read, steps, or pet.",
+          "Treated data as numeric and categorical without outlier removal or transformation."
+        ],
+        "conclusion": "The data do not show a clear answer because the partial correlation of 0.006387 between pages read and steps walked is not statistically significant with a p-value of 0.950."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Drop rows missing required columns (including control variable 'pet')\n    cols_needed = [\"pages_read\", \"steps\", \"pet\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n\n    n = int(len(df_clean))\n\n    # Control for 'pet' using OLS regression to compute partial correlation\n    # Model steps as a function of pages_read and pet (categorical)\n    model = smf.ols('steps ~ pages_read + C(pet)', data=df_clean).fit()\n\n    # Extract slope of pages_read and its p-value\n    slope = float(model.params['pages_read'])\n    p_val = float(model.pvalues['pages_read'])\n\n    # To get partial correlation while respecting the rule:\n    # \"A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference.\"\n    # Wait, the instruction says: \"A correlation becomes a partial correlation (never a slope)...\"\n    # The original baseline was a Pearson correlation. Since we control for 'pet', it becomes a partial correlation.\n    # Let's compute the partial correlation corresponding to the slope of pages_read controlling for pet.\n    # Alternatively, we can compute partial correlation using residuals.\n    # Let's get residuals of steps ~ C(pet) and pages_read ~ C(pet)\n    res_steps = smf.ols('steps ~ C(pet)', data=df_clean).fit().resid\n    res_pages = smf.ols('pages_read ~ C(pet)', data=df_clean).fit().resid\n    r_partial, p_partial = stats.pearsonr(res_pages, res_steps)\n\n    metric_value = float(r_partial)\n    p_value = float(p_partial)\n\n    metric_name = \"Partial correlation controlling for pet\"\n\n    assumptions = [\n        \"Used partial correlation between pages read and steps walked controlling for pet.\",\n        \"Dropped rows with missing values in pages_read, steps, or pet.\",\n        \"Treated data as numeric and categorical without outlier removal or transformation.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_json_path = os.path.join(out_dir, \"result.json\")\n    with open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart (plot residuals to show partial relationship)\n    plt.figure(figsize=(6, 4))\n    plt.scatter(res_pages, res_steps, alpha=0.7, edgecolor=\"k\")\n    plt.xlabel(\"Pages Read (Residuals)\")\n    plt.ylabel(\"Steps Walked (Residuals)\")\n    plt.title(\"Pages Read vs Steps Walked (controlling for pet)\")\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114232-1/script.py",
+        "chimney/20261209-114232-1/result.json",
+        "chimney/20261209-114232-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "steps",
+        "label": "Log of steps",
+        "why": "A few values are far larger than the rest (skew 3.0)",
+        "prep": "df['steps'] = np.log(df['steps'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Log transforming steps reduces the heavy right skew.",
+      "branch": "20261209-111924-1c5f24-log1",
+      "branch_disk": "dsk-00000000002841b7",
+      "status": "ok",
+      "result": {
+        "metric_name": "Correlation between pages read and steps",
+        "metric_value": 0.057819636092951494,
+        "p_value": 0.5677248983855583,
+        "n": 100,
+        "assumptions": [
+          "Used Pearson correlation to measure the linear association between pages read and steps walked.",
+          "Dropped rows with missing values in pages_read or steps.",
+          "Treated data as numeric without outlier removal or transformation."
+        ],
+        "conclusion": "The correlation between pages read and steps walked is 0.05782, but because the result is not statistically significant at 0.05 with a p-value of 0.568, the data do not show a clear answer."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Drop rows missing required columns\n    cols_needed = [\"pages_read\", \"steps\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n\n    n = int(len(df_clean))\n\n    # Calculate Pearson correlation and p-value\n    x = df_clean[\"pages_read\"]\n    y = df_clean[\"steps\"]\n    r_val, p_val = stats.pearsonr(x, y)\n\n    metric_value = float(r_val)\n    p_value = float(p_val)\n\n    metric_name = \"Correlation between pages read and steps\"\n\n    assumptions = [\n        \"Used Pearson correlation to measure the linear association between pages read and steps walked.\",\n        \"Dropped rows with missing values in pages_read or steps.\",\n        \"Treated data as numeric without outlier removal or transformation.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_json_path = os.path.join(out_dir, \"result.json\")\n    with open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, alpha=0.7, edgecolor=\"k\")\n    plt.xlabel(\"Pages Read\")\n    plt.ylabel(\"Steps Walked\")\n    plt.title(\"Pages Read vs Steps Walked\")\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114229-1/prep.py",
+        "chimney/20261209-114229-1/input.csv",
+        "chimney/20261209-114229-1/script.py",
+        "chimney/20261209-114229-1/result.json",
+        "chimney/20261209-114229-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "steps",
+        "label": "Use a rank test",
+        "why": "steps has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Rank test avoids the strong pull of step extremes.",
+      "branch": "20261209-111924-1c5f24-test1",
+      "branch_disk": "dsk-0000000000284217",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spearman rank correlation for pages and steps",
+        "metric_value": 0.023690369036903688,
+        "p_value": 0.815017547156384,
+        "n": 100,
+        "assumptions": [
+          "Used Spearman's rank correlation to measure the monotonic association between pages read and steps walked.",
+          "Dropped rows with missing values in pages_read or steps.",
+          "Treated data as numeric without outlier removal or transformation."
+        ],
+        "conclusion": "The data do not show a clear answer because the Spearman rank correlation of 0.02369 between pages read and steps walked is not statistically significant with a p-value of 0.815."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data\n    df = pd.read_csv(csv_path)\n\n    # Drop rows missing required columns\n    cols_needed = [\"pages_read\", \"steps\"]\n    df_clean = df.dropna(subset=cols_needed).copy()\n\n    n = int(len(df_clean))\n\n    # Calculate Spearman's rank correlation and p-value\n    x = df_clean[\"pages_read\"]\n    y = df_clean[\"steps\"]\n    r_val, p_val = stats.spearmanr(x, y)\n\n    metric_value = float(r_val)\n    p_value = float(p_val)\n\n    metric_name = \"Spearman rank correlation for pages and steps\"\n\n    assumptions = [\n        \"Used Spearman's rank correlation to measure the monotonic association between pages read and steps walked.\",\n        \"Dropped rows with missing values in pages_read or steps.\",\n        \"Treated data as numeric without outlier removal or transformation.\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_json_path = os.path.join(out_dir, \"result.json\")\n    with open(result_json_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the same JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, alpha=0.7, edgecolor=\"k\")\n    plt.xlabel(\"Pages Read\")\n    plt.ylabel(\"Steps Walked\")\n    plt.title(\"Pages Read vs Steps Walked\")\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114231-1/script.py",
+        "chimney/20261209-114231-1/result.json",
+        "chimney/20261209-114231-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 5,
+    "total": 5,
+    "percent": 100
+  }
+}

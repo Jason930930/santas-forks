@@ -133,8 +133,26 @@
       "reason": "customers moves with complaints (rank correlation +0.57)",
       "branch": "20261209-111828-82fd40-confounder1",
       "branch_disk": "dsk-000000000028401e",
-      "status": "failed",
-      "error": "RemoteProtocolError: <ConnectionTerminated error_code:0, last_stream_id:5, additional_data:None>"
+      "status": "ok",
+      "result": {
+        "metric_name": "Complaint difference controlling for customers",
+        "metric_value": 0.15685998422890804,
+        "p_value": 0.5359828823433983,
+        "n": 120,
+        "assumptions": [
+          "Used ordinary least squares regression controlling for customers",
+          "Skipped rows with missing values in relevant columns"
+        ],
+        "conclusion": "Because the result with p = 0.536 is not statistically significant, the data do not show a clear answer regarding whether shops with a sticker get a different number of complaints."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\n# 1. Read data\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\ndf = pd.read_csv(csv_path)\n\n# 2. Assumptions and filtering\nassumptions = [\n    \"Used ordinary least squares regression controlling for customers\",\n    \"Skipped rows with missing values in relevant columns\"\n]\n\n# Drop rows missing required columns\nsub_df = df.dropna(subset=[\"sticker\", \"complaints\", \"customers\"]).copy()\n\n# Ensure sticker is binary (yes/no)\nsub_df[\"sticker_binary\"] = (sub_df[\"sticker\"].str.lower() == \"yes\").astype(int)\n\n# 3. Statistical test (OLS regression controlling for customers)\nmodel = smf.ols('complaints ~ sticker_binary + customers', data=sub_df).fit()\n\n# Metric: Coefficient of sticker_binary (difference controlling for customers)\nmetric_value = float(model.params['sticker_binary'])\np_value = float(model.pvalues['sticker_binary'])\nn = int(model.nobs)\n\nresult = {\n    \"metric_name\": \"Complaint difference controlling for customers\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# 4. Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\n\n# Plot scatter of customers vs complaints colored by sticker status\ngroups = sub_df.groupby(\"sticker\")\nfor name, group in groups:\n    ax.scatter(group[\"customers\"], group[\"complaints\"], label=f\"Sticker: {name}\", alpha=0.7)\n\nax.set_xlabel(\"Customers\")\nax.set_ylabel(\"Complaints\")\nax.set_title(\"Complaints vs Customers by Sticker\")\nax.legend()\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-114216-1/script.py",
+        "chimney/20261209-114216-1/result.json",
+        "chimney/20261209-114216-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
     },
     {
       "fork": {
@@ -185,13 +203,31 @@
       "reason": "More customers means more chances for complaints",
       "branch": "20261209-111828-82fd40-rate1",
       "branch_disk": "dsk-0000000000284046",
-      "status": "failed",
-      "error": "RemoteProtocolError: <ConnectionTerminated error_code:0, last_stream_id:5, additional_data:None>"
+      "status": "ok",
+      "result": {
+        "metric_name": "Complaint rate difference (log scale)",
+        "metric_value": 0.07451370411742375,
+        "p_value": 0.5598967468483901,
+        "n": 120,
+        "assumptions": [
+          "Used Poisson regression to model complaints with sticker status, adjusting for log customers as an offset",
+          "Skipped rows with missing values in relevant columns"
+        ],
+        "conclusion": "The data do not show a clear answer because the complaint rate difference of 0.07451 was not statistically significant with a p-value of 0.560 across 120 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\n# 1. Read data\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\ndf = pd.read_csv(csv_path)\n\n# 2. Assumptions and filtering\nassumptions = [\n    \"Used Poisson regression to model complaints with sticker status, adjusting for log customers as an offset\",\n    \"Skipped rows with missing values in relevant columns\"\n]\n\n# Drop rows missing required columns\nsub_df = df.dropna(subset=[\"sticker\", \"complaints\", \"customers\"]).copy()\n\n# Ensure customers > 0 for log offset\nsub_df = sub_df[sub_df[\"customers\"] > 0].copy()\nsub_df[\"log_customers\"] = np.log(sub_df[\"customers\"])\n\n# 3. Statistical test (Poisson regression with offset)\n# Model: complaints ~ sticker (with offset = log(customers))\n# We use statsmodels GLM with Poisson family\nformula = \"complaints ~ C(sticker)\"\nmodel = smf.glm(formula=formula, data=sub_df, offset=sub_df[\"log_customers\"], family=sm.families.Poisson()).fit()\n\n# The coefficient for sticker[T.yes] represents the log rate ratio\n# metric_value: coefficient of sticker (yes vs no)\nmetric_value = float(model.params[\"C(sticker)[T.yes]\"])\np_value = float(model.pvalues[\"C(sticker)[T.yes]\"])\nn = int(len(sub_df))\n\nresult = {\n    \"metric_name\": \"Complaint rate difference (log scale)\",\n    \"metric_value\": metric_value,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\nprint(json.dumps(result, ensure_ascii=False))\n\n# 4. Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\n\nsub_df[\"complaint_rate\"] = sub_df[\"complaints\"] / sub_df[\"customers\"]\nmean_rates = sub_df.groupby(\"sticker\")[\"complaint_rate\"].mean()\nstd_rates = sub_df.groupby(\"sticker\")[\"complaint_rate\"].std()\n\nlabels = [\"No\", \"Yes\"]\nrates = [mean_rates.get(\"no\", 0), mean_rates.get(\"yes\", 0)]\nstds = [std_rates.get(\"no\", 0), std_rates.get(\"yes\", 0)]\n\nax.bar(labels, rates, yerr=stds, capsize=5, color=[\"#4c72b0\", \"#55a868\"], alpha=0.8)\nax.set_ylabel(\"Mean Complaints per Customer\")\nax.set_xlabel(\"Sticker\")\nax.set_title(\"Complaint Rate by Sticker Status\")\nax.grid(axis=\"y\", linestyle=\"--\", alpha=0.7)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-112952-1/script.py",
+        "chimney/20261209-112952-1/result.json",
+        "chimney/20261209-112952-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
     }
   ],
   "score": {
-    "agree": 2,
-    "total": 2,
+    "agree": 4,
+    "total": 4,
     "percent": 100
   }
 }

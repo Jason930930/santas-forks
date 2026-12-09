@@ -148,8 +148,27 @@
       "reason": "Membership status likely creates distinct donation baselines that must be controlled.",
       "branch": "20261209-111639-706cbc-confounder2",
       "branch_disk": "dsk-0000000000283f93",
-      "status": "failed",
-      "error": "RemoteProtocolError: <ConnectionTerminated error_code:0, last_stream_id:3, additional_data:None>"
+      "status": "ok",
+      "result": {
+        "metric_name": "Mean donation difference controlling for member",
+        "metric_value": 56.78806542526418,
+        "p_value": 0.23500435165096129,
+        "n": 110,
+        "assumptions": [
+          "Used OLS regression controlling for 'member' as a categorical covariate",
+          "Skipped rows with missing values in required columns",
+          "Did not remove outliers or transform data"
+        ],
+        "conclusion": "The data do not show a clear answer regarding whether people who got the new letter donate a different amount, as the mean donation difference controlling for member was 56.79 with a p-value of 0.235, which is not statistically significant."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read the CSV data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: 'letter', 'donation', and control variable 'member'\n# Skip rows missing any required value\nsubset = df[['letter', 'donation', 'member']].dropna()\nn_rows = int(len(subset))\n\n# Fit an OLS regression controlling for 'member'\nmodel = smf.ols('donation ~ C(letter, Treatment(reference=\"old\")) + C(member)', data=subset).fit()\n\n# Metric value: coefficient of the new letter (difference controlling for member)\nmetric_value = float(model.params['C(letter, Treatment(reference=\"old\"))[T.new]'])\np_val = float(model.pvalues['C(letter, Treatment(reference=\"old\"))[T.new]'])\n\n# Assumptions made\nassumptions = [\n    \"Used OLS regression controlling for 'member' as a categorical covariate\",\n    \"Skipped rows with missing values in required columns\",\n    \"Did not remove outliers or transform data\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": \"Mean donation difference controlling for member\",\n    \"metric_value\": metric_value,\n    \"p_value\": float(p_val),\n    \"n\": n_rows,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(6, 4))\ngroups = [group['donation'].values for name, group in subset.groupby(['letter', 'member'])]\nlabels = [f\"{name[0]}, member: {name[1]}\" for name, group in subset.groupby(['letter', 'member'])]\n\nax.boxplot(groups, labels=labels)\nax.set_title(\"Donation by Letter and Member Status\")\nax.set_ylabel(\"Donation\")\nplt.xticks(rotation=20, ha='right')\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-114605-2/script.py",
+        "chimney/20261209-114605-2/result.json",
+        "chimney/20261209-114605-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
     },
     {
       "fork": {
@@ -227,8 +246,8 @@
     }
   ],
   "score": {
-    "agree": 1,
-    "total": 3,
-    "percent": 33
+    "agree": 2,
+    "total": 4,
+    "percent": 50
   }
 }

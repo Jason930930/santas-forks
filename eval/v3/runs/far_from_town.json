@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "distance_to_town",
+        "label": "Control for distance_to_town",
+        "why": "distance_to_town moves with price (rank correlation -0.95)",
+        "prep": "",
+        "change": "control for the column 'distance_to_town' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "distance_to_town moves with price (rank correlation -0.95)",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "garage",
+        "label": "Control for garage",
+        "why": "garage has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'garage' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "garage has 2 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "agent",
+        "label": "Control for agent",
+        "why": "agent has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'agent' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "agent has 3 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "agent",
+        "label": "Leave out Ann",
+        "why": "The biggest group in agent: does the answer hold without it?",
+        "prep": "df = df[df['agent'] != 'Ann']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in agent: does the answer hold without it?",
+      "picked": false
+    }
+  ],
+  "run_id": "20261209-111518-acd9f7",
+  "question": "Are bigger houses linked to lower prices?",
+  "checkpoint": "cp-20261209-111518-acd9f7",
+  "baseline": {
+    "run_id": "20261209-111518-acd9f7",
+    "question": "Are bigger houses linked to lower prices?",
+    "csv_key": "data/811705572c387fd5.csv",
+    "result": {
+      "metric_name": "Correlation between house size and price",
+      "metric_value": -0.8467746630580907,
+      "p_value": 6.761729671946944e-37,
+      "n": 130,
+      "assumptions": [
+        "Used Pearson correlation to measure the linear link between house size and price.",
+        "Dropped rows with missing values in house_size or price.",
+        "Treated house_size and price as continuous numerical variables."
+      ],
+      "conclusion": "Based on 130 rows, there is a statistically significant correlation of -0.8468 between house size and price, meaning bigger houses are linked to lower prices in this data, though causation is not established."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Load dataset\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: house_size and price\nvar_x = \"house_size\"\nvar_y = \"price\"\n\n# Drop rows missing either required value\nsub_df = df[[var_x, var_y]].dropna()\nn = int(len(sub_df))\n\nx = sub_df[var_x].astype(float)\ny = sub_df[var_y].astype(float)\n\n# Calculate Pearson correlation coefficient and p-value\ncorr, p_value = stats.pearsonr(x, y)\n\nmetric_name = \"Correlation between house size and price\"\nmetric_value = float(corr)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used Pearson correlation to measure the linear link between house size and price.\",\n    \"Dropped rows with missing values in house_size or price.\",\n    \"Treated house_size and price as continuous numerical variables.\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x, y, alpha=0.7, edgecolors=\"none\")\nax.set_xlabel(\"House Size\")\nax.set_ylabel(\"Price\")\nax.set_title(\"House Size vs. Price\")\n\n# Add a trendline\nm, b = np.polyfit(x, y, 1)\nax.plot(x, m*x + b, color=\"red\", linestyle=\"--\", label=f\"Trend: y={m:.2f}x+{b:.2f}\")\nax.legend(loc=\"upper right\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+    "chart_key": "runs/20261209-111518-acd9f7/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-111518-acd9f7/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "distance_to_town",
+        "label": "Control for distance_to_town",
+        "why": "distance_to_town moves with price (rank correlation -0.95)",
+        "prep": "",
+        "change": "control for the column 'distance_to_town' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "distance_to_town moves with price (rank correlation -0.95)",
+      "branch": "20261209-111518-acd9f7-confounder1",
+      "branch_disk": "dsk-0000000000283f44",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation controlling for distance",
+        "metric_value": 0.44281513986539073,
+        "p_value": 1.4822945160197776e-07,
+        "n": 130,
+        "assumptions": [
+          "Used partial correlation to measure the link between house size and price controlling for distance_to_town.",
+          "Dropped rows with missing values in house_size, price, or distance_to_town.",
+          "Treated house_size, price, and distance_to_town as continuous numerical variables."
+        ],
+        "conclusion": "No, bigger houses are not linked to lower prices. The partial correlation controlling for distance is 0.4428, which is a positive association."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Load dataset\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: house_size, price, and control distance_to_town\nvar_x = \"house_size\"\nvar_y = \"price\"\nvar_control = \"distance_to_town\"\n\n# Drop rows missing required values\nsub_df = df[[var_x, var_y, var_control]].dropna()\nn = int(len(sub_df))\n\nx = sub_df[var_x].astype(float)\ny = sub_df[var_y].astype(float)\nz = sub_df[var_control].astype(float)\n\n# Compute partial correlation between x and y controlling for z\n# Using OLS residuals\nslope_xz, intercept_xz, _, _, _ = stats.linregress(z, x)\nx_resid = x - (slope_xz * z + intercept_xz)\n\nslope_yz, intercept_yz, _, _, _ = stats.linregress(z, y)\ny_resid = y - (slope_yz * z + intercept_yz)\n\nr_partial, _ = stats.pearsonr(x_resid, y_resid)\n\n# Degrees of freedom for partial correlation with 1 control: n - 2 - 1 = n - 3\ndf_val = n - 3\nt_stat = r_partial * np.sqrt(df_val / (1 - r_partial**2)) if abs(r_partial) < 1 else np.inf\np_value = 2 * (1 - stats.t.cdf(abs(t_stat), df=df_val))\n\nmetric_name = \"Partial correlation controlling for distance\"\nmetric_value = float(r_partial)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used partial correlation to measure the link between house size and price controlling for distance_to_town.\",\n    \"Dropped rows with missing values in house_size, price, or distance_to_town.\",\n    \"Treated house_size, price, and distance_to_town as continuous numerical variables.\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart (plotting residuals to visualize partial correlation)\nfig, ax = plt.subplots(figsize=(8, 6))\nax.scatter(x_resid, y_resid, alpha=0.7, edgecolors=\"none\")\nax.set_xlabel(\"House Size Residuals (controlling for distance)\")\nax.set_ylabel(\"Price Residuals (controlling for distance)\")\nax.set_title(\"Partial Regression: House Size vs. Price\")\n\n# Add a trendline on residuals\nm, b = np.polyfit(x_resid, y_resid, 1)\nax.plot(x_resid, m*x_resid + b, color=\"red\", linestyle=\"--\", label=f\"Trend: y={m:.2f}x+{b:.2f}\")\nax.legend(loc=\"upper right\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-114442-1/script.py",
+        "chimney/20261209-114442-1/result.json",
+        "chimney/20261209-114442-1/chart.png"
+      ],
+      "compared": "reversed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "garage",
+        "label": "Control for garage",
+        "why": "garage has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'garage' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "garage has 2 groups and may affect the answer",
+      "branch": "20261209-111518-acd9f7-confounder2",
+      "branch_disk": "dsk-0000000000283ea4",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation between size and price",
+        "metric_value": -0.8460508288911868,
+        "p_value": 0.0,
+        "n": 130,
+        "assumptions": [
+          "Used partial correlation to measure the linear link between house size and price controlling for garage.",
+          "Dropped rows with missing values in house_size, price, or garage.",
+          "Treated house_size and price as continuous numerical variables and garage as a categorical covariate."
+        ],
+        "conclusion": "The partial correlation between size and price is negative 0.8461, indicating a statistically significant link where bigger houses are associated with lower prices. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Load dataset\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: house_size, price, and control variable garage\nvar_x = \"house_size\"\nvar_y = \"price\"\nvar_control = \"garage\"\n\n# Drop rows missing required values\nsub_df = df[[var_x, var_y, var_control]].dropna()\nn = int(len(sub_df))\n\nx = sub_df[var_x].astype(float)\ny = sub_df[var_y].astype(float)\ngarage = sub_df[var_control]\n\n# Control for 'garage' using OLS regression / partial correlation approach\n# Convert garage to dummy variable (e.g. 1 if yes, 0 otherwise)\ngarage_dummy = pd.get_dummies(garage, drop_first=True).iloc[:, 0].astype(float)\n\n# Residualize x and y against the garage covariate and intercept\nX_cov = np.column_stack([np.ones(n), garage_dummy])\n\nbeta_x, _, _, _ = np.linalg.lstsq(X_cov, x, rcond=None)\nx_resid = x - X_cov.dot(beta_x)\n\nbeta_y, _, _, _ = np.linalg.lstsq(X_cov, y, rcond=None)\ny_resid = y - X_cov.dot(beta_y)\n\n# Pearson correlation of residuals gives the partial correlation\nr_partial, _ = stats.pearsonr(x_resid, y_resid)\n\n# Calculate p-value for partial correlation with k=1 control variable\n# Degrees of freedom: n - 2 - k\nk = 1\ndf_deg = n - 2 - k\nif df_deg > 0 and abs(r_partial) < 1.0:\n    t_stat = r_partial * np.sqrt(df_deg / (1.0 - r_partial**2))\n    p_value = 2.0 * (1.0 - stats.t.cdf(abs(t_stat), df_deg))\nelse:\n    p_value = np.nan\n\nmetric_name = \"Partial correlation between size and price\"\nmetric_value = float(r_partial)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used partial correlation to measure the linear link between house size and price controlling for garage.\",\n    \"Dropped rows with missing values in house_size, price, or garage.\",\n    \"Treated house_size and price as continuous numerical variables and garage as a categorical covariate.\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart\nfig, ax = plt.subplots(figsize=(8, 6))\nscatter = ax.scatter(x, y, c=garage_dummy, cmap=\"viridis\", alpha=0.7, edgecolors=\"none\")\nax.set_xlabel(\"House Size\")\nax.set_ylabel(\"Price\")\nax.set_title(\"House Size vs. Price (controlling for Garage)\")\n\n# Add trendlines for the groups defined by garage\nfor val, color, label in [(0, \"blue\", \"Garage: no\"), (1, \"green\", \"Garage: yes\")]:\n    mask = garage_dummy == val\n    if mask.sum() > 1:\n        m_g, b_g = np.polyfit(x[mask], y[mask], 1)\n        x_vals = np.linspace(x[mask].min(), x[mask].max(), 100)\n        ax.plot(x_vals, m_g * x_vals + b_g, color=color, linestyle=\"--\", label=f\"{label} (y={m_g:.2f}x+{b_g:.2f})\")\n\nax.legend(loc=\"upper right\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-111540-1/script.py",
+        "chimney/20261209-111540-1/result.json",
+        "chimney/20261209-111540-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "agent",
+        "label": "Control for agent",
+        "why": "agent has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'agent' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "agent has 3 groups and may affect the answer",
+      "branch": "20261209-111518-acd9f7-confounder3",
+      "branch_disk": "dsk-0000000000283f45",
+      "status": "ok",
+      "result": {
+        "metric_name": "Price change per unit house size",
+        "metric_value": -2.1413963007333265,
+        "p_value": 4.210321087889357e-36,
+        "n": 130,
+        "assumptions": [
+          "Used ordinary least squares regression to measure the link between house size and price.",
+          "Controlled for 'agent' using dummy variables.",
+          "Dropped rows with missing values in house_size, price, or agent.",
+          "Treated house_size and price as continuous numerical variables."
+        ],
+        "conclusion": "There is a statistically significant correlation where bigger houses are linked to lower prices, showing a price change per unit house size of negative 2.141 across 130 rows. This correlation does not imply causation."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Load dataset\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: house_size and price, plus control variable agent\nvar_x = \"house_size\"\nvar_y = \"price\"\ncontrol_var = \"agent\"\n\n# Drop rows missing any required value\nsub_df = df[[var_x, var_y, control_var]].dropna()\nn = int(len(sub_df))\n\n# Prepare variables for regression controlling for 'agent'\n# Using statsmodels OLS with dummy variables for the categorical control 'agent'\nX_reg = pd.get_dummies(sub_df[[control_var]], drop_first=True, dtype=float)\nX_reg[var_x] = sub_df[var_x].astype(float)\nX_reg = sm.add_constant(X_reg)\n\ny = sub_df[var_y].astype(float)\n\n# Fit OLS model\nmodel = sm.OLS(y, X_reg).fit()\n\n# Extract coefficient and p-value for house_size\nslope = float(model.params[var_x])\np_value = float(model.pvalues[var_x])\n\nmetric_name = \"Price change per unit house size\"\nmetric_value = slope\np_val_float = p_value if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used ordinary least squares regression to measure the link between house size and price.\",\n    \"Controlled for 'agent' using dummy variables.\",\n    \"Dropped rows with missing values in house_size, price, or agent.\",\n    \"Treated house_size and price as continuous numerical variables.\"\n]\n\n# Prepare result dictionary\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Write result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the JSON as requested\nprint(json.dumps(result, ensure_ascii=False))\n\n# Generate and save chart (Plotting partial regression or adjusted relationship)\nfig, ax = plt.subplots(figsize=(8, 6))\n\n# To visualize the relationship controlling for agent, we can plot partial residuals or color by agent\nagents = sub_df[control_var].unique()\ncolors = plt.cm.tab10(np.linspace(0, 1, len(agents)))\n\nfor ag, color in zip(agents, colors):\n    mask = sub_df[control_var] == ag\n    ax.scatter(sub_df.loc[mask, var_x], sub_df.loc[mask, var_y], label=f\"Agent: {ag}\", alpha=0.7, color=color, edgecolors=\"none\")\n\nax.set_xlabel(\"House Size\")\nax.set_ylabel(\"Price\")\nax.set_title(\"House Size vs. Price (controlling for agent)\")\n\n# Add overall trend line based on slope\nx_vals = sub_df[var_x].astype(float)\nintercept = model.params['const']\n# If there are multiple agents, we can show the baseline or mean effect line\nax.plot(x_vals, intercept + slope * x_vals, color=\"red\", linestyle=\"--\", label=f\"Slope: {slope:.2f}\")\n\nax.legend(loc=\"upper right\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=300)\nplt.close()\n",
+      "files": [
+        "chimney/20261209-114442-1/script.py",
+        "chimney/20261209-114442-1/result.json",
+        "chimney/20261209-114442-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 3,
+    "total": 4,
+    "percent": 75
+  }
+}

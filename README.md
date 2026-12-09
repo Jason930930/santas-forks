@@ -17,21 +17,25 @@ Santa is the analyst, and each choice is a chimney:
 
 In a [2018 study](https://doi.org/10.1177/2515245917747646), 29 research teams got the same soccer data and one question: are referees more likely to give red cards to dark-skin-toned players? **20 teams found a link. 9 found no clear one.**
 
-We sent the question down three chimneys, as a yes-or-no logistic regression on 124,621 player and referee pairs:
+We sent the question down four chimneys, as a yes-or-no logistic regression on 124,621 player and referee pairs. Then we dug deeper under the coal, where each path keeps the league control and adds one more choice:
 
 | | Odds ratio | p | Answer |
 |---|---|---|---|
 | Main: the data as it came | 1.27 | 0.004 | a link |
 | Control for position 🎁 | 1.32 | 0.002 | a link |
+| Control for height and weight 🎁 ✨ proposed by the AI | 1.28 | 0.003 | a link |
 | **Control for league** 🪨 | **1.11** | 0.24 | **no clear link** |
+| ⛏ league + position 🪨 | 1.16 | 0.11 | no clear link |
+| ⛏ league + count every red card 🪨 | 1.11 (rate ratio) | 0.26 | no clear link |
+| **⛏ league + games played** 🎁 | **1.29** | 0.005 | **a link again** |
 | *The study: middle of 29 teams* | *1.31* | | *20 yes, 9 unclear* |
 
-So one choice is enough to move from the 20 teams' answer to the 9's. The coal is a reason to look closer, not the answer. When we did, controlling for games played as well as league gave 1.27 (p = 0.008), a link again.
+So one choice is enough to move from the 20 teams' answer to the 9's, and one more can move it back. The coal is a reason to look closer, not the answer.
 
 What this does not show:
 
-- **Not the whole disagreement.** The teams also used different models. Their odds ratios ran from 0.89 to 2.93, and ours only from 1.11 to 1.32. The study's authors later [agreed](https://osf.io/ch27w/) that better estimates for the two highest, 2.88 and 2.93, are about 1.3.
-- **Not every way of asking splits.** Asked without naming a method, Gemini measured red cards per game, and all four chimneys agreed. We chose the yes-or-no version after exploring the data, because its answer changes.
+- **Not the whole disagreement.** The teams also used different models. Their odds ratios ran from 0.89 to 2.93, and our odds ratios only from 1.11 to 1.32. The study's authors later [agreed](https://osf.io/ch27w/) that better estimates for the two highest, 2.88 and 2.93, are about 1.3.
+- **Not every way of asking splits.** Asked without naming a method, Gemini measured red cards per game, and all four chimneys agreed. We chose the yes-or-no version after exploring the data, because its answer changes. We also ticked the first three extra chimneys by hand; the app suggested others along with position.
 - **Not proof of bias.** A link does not show why. The same players appear in many rows, which these simple tests ignore.
 
 ## More real data
@@ -64,34 +68,40 @@ We found the second question by exploring the data for one whose answer changes.
 
 ## Does it work?
 
-We tested it on 20 small datasets with known answers, in two batches. Twelve are traps, where one choice flips the answer. Eight are clean. One trap is real: Berkeley's 1973 admissions.
+We tested it on 28 small datasets with known answers, in three batches. Seventeen are traps, where one choice flips the answer. Eleven are clean. One trap is real: Berkeley's 1973 admissions.
 
-We gave the same cases to a rival: one AI analyst, the same Gemini model, told to check its own work for outliers, missing values, skew and confounders. It could run up to three scripts of its own.
+We gave the same cases to a rival: one AI analyst, the same Gemini model, told to check its own work and which kinds of risk to look for. It could run up to three scripts of its own.
 
 | | Warned about the right choice | Warned, or had the right answer | False alarms |
 |---|---|---|---|
-| **Batch 2: Santa's Forks** | **5 of 6** | 5 of 6 | 0 of 4 |
+| **Batch 3: Santa's Forks, this version** | **5 of 5** | 5 of 5 | 0 of 3 |
+| Batch 3: self-checking AI | 4 of 5 | 4 of 5 | 0 of 3 |
+| Batch 2: Santa's Forks, second version | 5 of 6 | 5 of 6 | 0 of 4 |
 | Batch 2: self-checking AI | 2 of 6 | 5 of 6 | 0 of 4 |
-| Batch 1: Santa's Forks, older version | 4 of 6 | 4 of 6 | 0 of 4 |
+| Batch 1: Santa's Forks, first version | 4 of 6 | 4 of 6 | 0 of 4 |
 | Batch 1: self-checking AI | 4 of 6 | 4 of 6 | 0 of 4 |
 
-**A self-checking AI got through as many traps. The difference is the warning.** In three batch 2 traps, it got the right answer without warning that the answer hung on a choice. Santa's Forks shows you the choice.
+**A self-checking AI gets nearly as far. The difference is how reliably you are warned.** In batch 3 the two were one case apart, which could be luck. In batch 2 the rival got three traps right without saying that the answer hung on a choice.
 
-After batch 1 we gave every kind of risk its own chimney, because both misses were outliers that Gemini had not picked. Batch 2 is new data, committed with the scoring rules before either side ran it.
+After each batch we improved the app, so each new batch is new data, committed with the scoring rules before either side ran it. Batch 3 tests only the chimneys the app ticks by itself: no AI proposals, no Dig deeper.
 
-- **It is small.** Twelve traps, one run each, one small model. We made 19 of the 20 datasets, and we wrote the rules.
+- **It is small.** Seventeen traps, one run each, one small model. We made 27 of the 28 datasets, and we wrote the rules.
+- **Batch 3 was interrupted.** Connections kept dropping during Santa's runs. We resumed them without changing the code or repeating a finished step. The interrupted scores are in the git history, at 17cc313.
+- **A coal can be wrong too.** In batch 3's miles trap, both miles chimneys gave coal, but one of them claimed a clear effect the other way, which is not true either.
 - **Batch 2's miss.** Santa skipped a sensor's -999 error code. Dropping outliers in the other column removed the same rows and gave coal, but our rules do not count that. We have since fixed the cause, and did not rescore.
-- **One scoring change after the run.** An answer from the rival was right but had a stray bracket. We counted it, which took it from 4 to 5.
+- **One scoring change after a run.** In batch 2, an answer from the rival was right but had a stray bracket. We counted it, which took it from 4 to 5.
 
-[Both sides, case by case](eval/comparison.md) · Every chimney: [batch 1](eval/results.md), [batch 2](eval/v2/results.md) · How the cases are made: [batch 1](eval/make_cases.py), [batch 2](eval/v2/make_cases.py)
+[Both sides, case by case](eval/comparison.md) · Every chimney: [batch 1](eval/results.md), [batch 2](eval/v2/results.md), [batch 3](eval/v3/results.md) · How the cases are made: [batch 1](eval/make_cases.py), [batch 2](eval/v2/make_cases.py), [batch 3](eval/v3/make_cases.py)
 
 ## How it works
 
 1. **Main chimney.** Gemini reads the column names and first rows, and writes a pandas script. It runs on Archil. If it crashes, Gemini sees the error and tries again, up to twice.
-2. **Find the forks.** Rules look for outliers, missing values, heavy skew and possible confounders in the columns that matter.
-3. **Pick the chimneys.** Each kind of risk found gets one, and Gemini ranks which to try. That makes three, or four if all four kinds turn up. You can change the selection.
-4. **Branch.** One checkpoint, then one Archil branch per chimney. Most chimneys run the same script on changed data, so the choice is the only difference. Controlling for a column needs an edited script.
-5. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the main one. If there is no test, the number must be within 20%. Otherwise it is coal.
+2. **Find the forks.** Rules look for seven kinds of choice: outliers, missing values, skew, hidden causes, the test or model, what is measured (such as a total or a rate), and who is included.
+3. **Ask the AI for more.** Gemini may propose up to two more. Each must use real columns, keep the question, and be sound on its own merits, not "to see if the result flips". Code checks what it can, then Gemini takes a second look.
+4. **Pick the chimneys.** Each kind of risk found gets one, and Gemini ranks which to try. Leaving out a group and the AI's proposals are never ticked for you. You can change the selection.
+5. **Branch.** One checkpoint, then one Archil branch per chimney. Where possible, a chimney runs the same script on changed data, so the choice is the only difference. The others edit the script.
+6. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the main one. If there is no test, the number must be within 20%. Otherwise it is coal.
+7. **Dig deeper.** Under any chimney, up to three more choices on top of it, as branches of its branch. Each is compared with the main answer and with the chimney above.
 
 Conclusions are written after the numbers are in. In an early test, Gemini wrote "significant positive correlation" into its script before running it, and the result was -0.43.
 
@@ -99,8 +109,9 @@ Conclusions are written after the numbers are in. In an early test, Gemini wrote
 
 | Feature | Use |
 |---|---|
-| Checkpoint | Freezes the data and packages at the fork |
+| Checkpoint | Freezes the data and packages at each fork |
 | Branches | One per chimney, so paths cannot overwrite each other |
+| Branches of branches | Dig deeper: a sub-chimney inherits its parent's data and results |
 | Serverless `exec` | Runs the AI's code in Archil's sandbox, not on your computer |
 | Disk | Keeps each path's script, data, result and chart; pandas is installed once and every branch inherits it |
 
@@ -135,6 +146,8 @@ Tests:
 
 - **Agreement is not correctness.** Every path can share the same flaw, and the coal can be the better answer.
 - **The count depends on the chimneys.** Two that make nearly the same change count twice, so look at which one is coal, not at the score.
+- **More chimneys, more chance of coal.** Try enough choices and one will differ by luck, above all when digging. That is why a dig is small and only one level deep.
+- **The number's unit can change.** When Gemini edits a script, a correlation sometimes becomes a slope. Gift or coal looks only at direction and significance, so do not compare those sizes.
 - **p < 0.05 is a blunt line.** 0.049 and 0.051 count as different answers.
 - **The AI can be wrong.** Each chimney shows its full script so you can check it.
 - **Your data goes to Google.** Gemini gets your question, the column names, the first rows and any error messages. On the free tier, Google may use them to improve its products, so use public or anonymous data.

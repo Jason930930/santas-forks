@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-09",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "age",
+        "label": "Drop age outliers",
+        "why": "5 rows outside 27.23 to 60.03",
+        "prep": "df = df[df['age'].isna() | df['age'].between(27.230000000000008, 60.02999999999999)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping age outliers directly removes the extreme values affecting the correlation.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "reaction_ms",
+        "label": "Drop reaction_ms outliers",
+        "why": "6 rows outside 303.9 to 526.1",
+        "prep": "df = df[df['reaction_ms'].isna() | df['reaction_ms'].between(303.94500000000005, 526.0649999999999)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "6 rows outside 303.9 to 526.1",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "hand",
+        "label": "Control for hand",
+        "why": "hand has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'hand' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Controlling for hand accounts for minor baseline differences between groups.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "site",
+        "label": "Control for site",
+        "why": "site has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'site' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "site has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "age",
+        "label": "Use a rank test",
+        "why": "age has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Age has extreme values affecting averages, making rank tests most impactful.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "age",
+        "label": "Cap age outliers",
+        "why": "Pull 5 extreme values in to the edge instead of dropping them",
+        "prep": "df['age'] = df['age'].clip(27.230000000000008, 60.02999999999999)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 5 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap2",
+        "kind": "cap",
+        "column": "reaction_ms",
+        "label": "Cap reaction_ms outliers",
+        "why": "Pull 6 extreme values in to the edge instead of dropping them",
+        "prep": "df['reaction_ms'] = df['reaction_ms'].clip(303.94500000000005, 526.0649999999999)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 6 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "site",
+        "label": "Leave out B",
+        "why": "The biggest group in site: does the answer hold without it?",
+        "prep": "df = df[df['site'] != 'B']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in site: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "age",
+        "label": "Remove invalid zero values",
+        "why": "Zero values for age and reaction time are biologically impossible and represent invalid data recording errors.",
+        "prep": "",
+        "change": "Filter out rows where age or reaction_ms equals zero before analysis.",
+        "risk": "subset"
+      },
+      "reason": "Zero values for age and reaction time are biologically impossible and represent invalid data recording errors.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261209-111605-457ff3",
+  "question": "Is age linked to reaction time?",
+  "checkpoint": "cp-20261209-111605-457ff3",
+  "baseline": {
+    "run_id": "20261209-111605-457ff3",
+    "question": "Is age linked to reaction time?",
+    "csv_key": "data/fb06bece89d443db.csv",
+    "result": {
+      "metric_name": "Correlation between age and reaction time",
+      "metric_value": 0.7846594071295616,
+      "p_value": 6.420213402542977e-19,
+      "n": 85,
+      "assumptions": [
+        "Used Pearson correlation to measure the linear link between age and reaction time",
+        "Skipped rows with missing values in age or reaction_ms"
+      ],
+      "conclusion": "Age is correlated with reaction time, showing a positive correlation of 0.7847, but correlation does not imply causation. This relationship is statistically significant with a p-value of less than 0.001 based on 85 rows used."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns\n    req_cols = [\"age\", \"reaction_ms\"]\n    \n    # Skip rows missing required values\n    df_clean = df.dropna(subset=req_cols).copy()\n    n = int(len(df_clean))\n\n    # Calculate Pearson correlation and p-value\n    r_val, p_val = stats.pearsonr(df_clean[\"age\"], df_clean[\"reaction_ms\"])\n\n    # Prepare JSON results\n    result = {\n        \"metric_name\": \"Correlation between age and reaction time\",\n        \"metric_value\": float(r_val),\n        \"p_value\": float(p_val),\n        \"n\": n,\n        \"assumptions\": [\n            \"Used Pearson correlation to measure the linear link between age and reaction time\",\n            \"Skipped rows with missing values in age or reaction_ms\"\n        ]\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the JSON as required\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(8, 6))\n    plt.scatter(df_clean[\"age\"], df_clean[\"reaction_ms\"], alpha=0.7, edgecolors=\"k\")\n    plt.xlabel(\"Age\")\n    plt.ylabel(\"Reaction Time (ms)\")\n    plt.title(\"Age vs Reaction Time\")\n    plt.grid(True, linestyle=\"--\", alpha=0.5)\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300, bbox_inches=\"tight\")\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261209-111605-457ff3/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261209-111605-457ff3/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "age",
+        "label": "Drop age outliers",
+        "why": "5 rows outside 27.23 to 60.03",
+        "prep": "df = df[df['age'].isna() | df['age'].between(27.230000000000008, 60.02999999999999)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping age outliers directly removes the extreme values affecting the correlation.",
+      "branch": "20261209-111605-457ff3-outliers1",
+      "branch_disk": "dsk-0000000000284443",
+      "status": "ok",
+      "result": {
+        "metric_name": "Correlation between age and reaction time",
+        "metric_value": -0.1213302305807678,
+        "p_value": 0.2836761895673605,
+        "n": 80,
+        "assumptions": [
+          "Used Pearson correlation to measure the linear link between age and reaction time",
+          "Skipped rows with missing values in age or reaction_ms"
+        ],
+        "conclusion": "The correlation between age and reaction time was -0.1213, but the result is not statistically significant (p = 0.284). Therefore, the data do not show a clear answer."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns\n    req_cols = [\"age\", \"reaction_ms\"]\n    \n    # Skip rows missing required values\n    df_clean = df.dropna(subset=req_cols).copy()\n    n = int(len(df_clean))\n\n    # Calculate Pearson correlation and p-value\n    r_val, p_val = stats.pearsonr(df_clean[\"age\"], df_clean[\"reaction_ms\"])\n\n    # Prepare JSON results\n    result = {\n        \"metric_name\": \"Correlation between age and reaction time\",\n        \"metric_value\": float(r_val),\n        \"p_value\": float(p_val),\n        \"n\": n,\n        \"assumptions\": [\n            \"Used Pearson correlation to measure the linear link between age and reaction time\",\n            \"Skipped rows with missing values in age or reaction_ms\"\n        ]\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the JSON as required\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(8, 6))\n    plt.scatter(df_clean[\"age\"], df_clean[\"reaction_ms\"], alpha=0.7, edgecolors=\"k\")\n    plt.xlabel(\"Age\")\n    plt.ylabel(\"Reaction Time (ms)\")\n    plt.title(\"Age vs Reaction Time\")\n    plt.grid(True, linestyle=\"--\", alpha=0.5)\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300, bbox_inches=\"tight\")\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114457-1/prep.py",
+        "chimney/20261209-114457-1/input.csv",
+        "chimney/20261209-114457-1/script.py",
+        "chimney/20261209-114457-1/result.json",
+        "chimney/20261209-114457-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "hand",
+        "label": "Control for hand",
+        "why": "hand has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'hand' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Controlling for hand accounts for minor baseline differences between groups.",
+      "branch": "20261209-111605-457ff3-confounder1",
+      "branch_disk": "dsk-00000000002843eb",
+      "status": "ok",
+      "result": {
+        "metric_name": "Age regression slope on reaction time",
+        "metric_value": 6.929728126167726,
+        "p_value": 1.0657131839845595e-18,
+        "n": 85,
+        "assumptions": [
+          "Used OLS regression to measure the link between age and reaction time",
+          "Controlled for the categorical variable hand as a covariate",
+          "Skipped rows with missing values in age, reaction_ms, or hand"
+        ],
+        "conclusion": "Yes, age is linked to reaction time. The age regression slope on reaction time is a statistically significant positive value of 6.93 based on 85 rows."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns (including control variable 'hand')\n    req_cols = [\"age\", \"reaction_ms\", \"hand\"]\n    \n    # Skip rows missing required values\n    df_clean = df.dropna(subset=req_cols).copy()\n    n = int(len(df_clean))\n\n    # Fit an OLS regression controlling for 'hand' to get the slope of age\n    # reaction_ms ~ age + C(hand)\n    model = smf.ols(\"reaction_ms ~ age + C(hand)\", data=df_clean).fit()\n    \n    slope_val = float(model.params[\"age\"])\n    p_val = float(model.pvalues[\"age\"])\n\n    # Prepare JSON results\n    result = {\n        \"metric_name\": \"Age regression slope on reaction time\",\n        \"metric_value\": slope_val,\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Used OLS regression to measure the link between age and reaction time\",\n            \"Controlled for the categorical variable hand as a covariate\",\n            \"Skipped rows with missing values in age, reaction_ms, or hand\"\n        ]\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the JSON as required\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(8, 6))\n    \n    # Color by hand for visualization\n    for hand_val, group in df_clean.groupby(\"hand\"):\n        plt.scatter(group[\"age\"], group[\"reaction_ms\"], alpha=0.7, edgecolors=\"k\", label=f\"Hand: {hand_val}\")\n        \n    plt.xlabel(\"Age\")\n    plt.ylabel(\"Reaction Time (ms)\")\n    plt.title(\"Age vs Reaction Time (controlled for hand)\")\n    plt.legend()\n    plt.grid(True, linestyle=\"--\", alpha=0.5)\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300, bbox_inches=\"tight\")\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114459-1/script.py",
+        "chimney/20261209-114459-1/result.json",
+        "chimney/20261209-114459-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "age",
+        "label": "Use a rank test",
+        "why": "age has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Age has extreme values affecting averages, making rank tests most impactful.",
+      "branch": "20261209-111605-457ff3-test1",
+      "branch_disk": "dsk-0000000000284444",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spearman rank correlation with reaction time",
+        "metric_value": 0.1338754288123829,
+        "p_value": 0.22189574012366203,
+        "n": 85,
+        "assumptions": [
+          "Used Spearman's rank correlation to measure the monotonic link between age and reaction time",
+          "Skipped rows with missing values in age or reaction_ms"
+        ],
+        "conclusion": "The data do not show a clear answer because the Spearman rank correlation with reaction time was 0.1339 and was not statistically significant at 0.05, with a p-value of 0.222."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Required columns\n    req_cols = [\"age\", \"reaction_ms\"]\n    \n    # Skip rows missing required values\n    df_clean = df.dropna(subset=req_cols).copy()\n    n = int(len(df_clean))\n\n    # Calculate Spearman's rank correlation and p-value\n    r_val, p_val = stats.spearmanr(df_clean[\"age\"], df_clean[\"reaction_ms\"])\n\n    # Prepare JSON results\n    result = {\n        \"metric_name\": \"Spearman rank correlation with reaction time\",\n        \"metric_value\": float(r_val),\n        \"p_value\": float(p_val),\n        \"n\": n,\n        \"assumptions\": [\n            \"Used Spearman's rank correlation to measure the monotonic link between age and reaction time\",\n            \"Skipped rows with missing values in age or reaction_ms\"\n        ]\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the JSON as required\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Generate and save chart\n    plt.figure(figsize=(8, 6))\n    plt.scatter(df_clean[\"age\"], df_clean[\"reaction_ms\"], alpha=0.7, edgecolors=\"k\")\n    plt.xlabel(\"Age\")\n    plt.ylabel(\"Reaction Time (ms)\")\n    plt.title(\"Age vs Reaction Time\")\n    plt.grid(True, linestyle=\"--\", alpha=0.5)\n    \n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path, dpi=300, bbox_inches=\"tight\")\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261209-114459-1/script.py",
+        "chimney/20261209-114459-1/result.json",
+        "chimney/20261209-114459-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 2,
+    "total": 4,
+    "percent": 50
+  }
+}
