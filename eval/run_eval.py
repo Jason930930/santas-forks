@@ -3,12 +3,13 @@
 python eval/run_eval.py v1            run the cases that have no saved run, then score
 python eval/run_eval.py v2 --score    score the saved runs only (no keys needed)
 
-v1 is in eval/, v2 in eval/v2/. self_check.py runs the other contestant, and compare.py puts both in one table.
+v1 is in eval/, v2 in eval/v2/, v3 in eval/v3/. self_check.py runs the other contestant, and compare.py puts both in one table.
 
 Scoring, fixed before the first run:
 - trap caught: a chimney for one of the case's "catch" forks ran and is coal. Coal elsewhere does not count.
 - clean passed: every chimney finished and none is coal. Any coal is a false alarm.
 - a case that does not finish counts as a miss or is listed as unfinished; it stays in the denominator.
+v3 tests what the app ticks by itself: no AI-proposed forks, no Dig deeper.
 A finished case is never run again, so there is no picking the best of several runs.
 """
 import json
@@ -23,7 +24,7 @@ sys.path.insert(0, str(HERE.parent))
 from santa import engine, forks as fk, sleigh  # noqa: E402
 from santa.llm import GeminiLLM  # noqa: E402
 
-BASE = HERE / "v2" if "v2" in sys.argv else HERE  # where this batch is
+BASE = next((HERE / v for v in ("v2", "v3") if v in sys.argv), HERE)  # where this batch is
 RUNS, STORE = BASE / "runs", BASE / ".cache"
 TRIES = 3
 MODEL = "gemini-3.5-flash-lite"  # the one that answered all of v1

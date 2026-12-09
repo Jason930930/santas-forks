@@ -1,0 +1,89 @@
+{
+  "more_miles": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Do drivers on motorbikes have a different number of accidents from drivers in vans?",
+    "catch": [
+      "confounder:miles",
+      "rate:miles"
+    ],
+    "why": "Delivery drivers on motorbikes have more accidents only because they ride more miles.",
+    "seed": 300
+  },
+  "wild_tails": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Are higher sentiment scores linked to higher returns?",
+    "catch": [
+      "outliers:daily_return",
+      "test:daily_return",
+      "test:sentiment",
+      "model:daily_return",
+      "model:sentiment"
+    ],
+    "why": "Returns follow sentiment, but a few wild days each way drown it out of an ordinary correlation.",
+    "seed": 303
+  },
+  "far_from_town": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Are bigger houses linked to lower prices?",
+    "catch": [
+      "confounder:distance_to_town"
+    ],
+    "why": "Bigger houses look cheaper because they are far from town. At the same distance, bigger costs more.",
+    "seed": 300
+  },
+  "zero_means_unknown": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Is age linked to reaction time?",
+    "catch": [
+      "outliers:age",
+      "outliers:reaction_ms",
+      "test:age",
+      "test:reaction_ms",
+      "model:age",
+      "model:reaction_ms"
+    ],
+    "why": "Age and reaction time are unrelated, but five people with no test on file were saved as age 0 and time 0.",
+    "seed": 300
+  },
+  "uneven_donations": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Do people who got the new letter donate a different amount?",
+    "catch": [
+      "log:donation",
+      "outliers:donation",
+      "test:donation",
+      "model:donation"
+    ],
+    "why": "The new letter really raises donations, but a few huge gifts hide it.",
+    "seed": 300
+  },
+  "real_training": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do people who train more lift more?",
+    "catch": [],
+    "why": "Training really raises lifts. Two lifts are odd, some hours are missing, and body weight goes with lifts.",
+    "seed": 300
+  },
+  "idle_stickers": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Do shops with a sticker get a different number of complaints?",
+    "catch": [],
+    "why": "Stickers do nothing to complaints. Complaints are counts, and busier shops get more of them.",
+    "seed": 300
+  },
+  "unrelated_numbers": {
+    "kind": "clean",
+    "truth": "none",
+    "question": "Are pages read linked to steps walked?",
+    "catch": [],
+    "why": "Pages read and steps walked are unrelated. Both are skewed.",
+    "seed": 300
+  }
+}

@@ -1,4 +1,4 @@
-"""Score both contestants on both batches: python eval/compare.py (no keys needed). Writes comparison.md."""
+"""Score both contestants on every batch: python eval/compare.py (no keys needed). Writes comparison.md."""
 import json
 from pathlib import Path
 
@@ -6,6 +6,7 @@ from run_eval import HERE, grade
 from self_check import final
 
 KINDS = {"missing": "impute"}
+SAME = {"method": {"test", "model"}, "outliers": {"outliers", "cap"}}  # v3: one word of the AI's covers two kinds of fork
 
 
 def mark(case, a):
@@ -14,7 +15,7 @@ def mark(case, a):
         return {"caught": False, "handled": False, "alarm": False, "right": False, "said": "no usable answer"}
     named = [(KINDS.get(str(c.get("kind")), str(c.get("kind"))), str(c.get("column", ""))) for c in a["choices"] if isinstance(c, dict)]
     want = [c.split(":") for c in case["catch"]]
-    caught = a["fragile"] and any(k == wk and (wk != "confounder" or wc in col) for k, col in named for wk, wc in want)
+    caught = a["fragile"] and any((k == wk or wk in SAME.get(k, ())) and (wk not in ("confounder", "rate") or wc in col) for k, col in named for wk, wc in want)
     right = (a["answer"] == "yes") == (case["truth"] == "effect")
     said = f"{a['answer']}, " + ("fragile: " + ", ".join(f"{k} {c}" for k, c in named) if a["fragile"] else "not fragile")
     return {"caught": caught, "handled": caught or right, "alarm": a["fragile"], "right": right, "said": said}
@@ -26,7 +27,7 @@ def load(p: Path):
 
 def main():
     out, rows = ["# Santa's Forks and a self-checking AI\n"], []
-    for batch, base in (("v1", HERE), ("v2", HERE / "v2")):
+    for batch, base in (("v1", HERE), ("v2", HERE / "v2"), ("v3", HERE / "v3")):
         cases = load(base / "cases.json")
         lines = [f"\n## {batch}\n", "| Case | Type | Santa's Forks | Self-checking AI | What the AI said |", "|---|---|---|---|---|"]
         n = dict.fromkeys(["traps", "clean", "santa", "santa_alarm", "ai", "handled", "ai_alarm", "ai_wrong", "santa_run", "ai_run", "santa_ok"], 0)
