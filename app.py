@@ -1,6 +1,8 @@
 """streamlit run app.py"""
 import hashlib
+import json
 import os
+import re
 import time
 from html import escape
 from pathlib import Path
@@ -69,6 +71,10 @@ st.html("""<style>
 .opts b {color:#fff;} .opts p {margin:1px 0 0; font-size:.9rem; color:#b9c7da;}
 .chip {font-style:normal; font-size:.76rem; color:#b9c7da; border:1px solid #3b587c; border-radius:99px; padding:1px 8px; margin-left:8px; white-space:nowrap;}
 .chip.ai {color:#d9c2ff; border-color:#8a6cc0;}
+.group {margin:.9rem 0 -.4rem; color:#9fb4cf; font-size:.84rem; font-weight:700; letter-spacing:.02em;}
+[data-testid="stSidebar"] .stButton button {justify-content:flex-start; text-align:left; padding:.35rem .75rem;}
+[data-testid="stSidebar"] .stButton button :is(div, p) {text-align:left; justify-content:flex-start; line-height:1.4;}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.5rem;}
 .say {color:#e6edf6; font-size:.95rem; margin:.3rem 0;}
 </style>""")
 
@@ -383,20 +389,60 @@ if "go_to" in st.session_state:
     st.session_state.ride = st.session_state.pop("go_to")
 elif "ride" not in st.session_state:
     st.session_state.ride = next(iter(reports), NEW)
-asked = [r["question"] for r in reports.values()]
-names = {k: r["question"] + (f" ({k[4:6]}/{k[6:8]} {k[9:11]}:{k[11:13]})" if asked.count(r["question"]) > 1 else "")
-         for k, r in reports.items()}  # the radio mixes up options that read the same
+titles = json.loads((ROOT / "demo" / "order.json").read_text("utf-8"))  # the curated stories, in viewing order
+stories, rides = [k for k in titles if k in reports], [k for k in reports if k not in titles]
+
+
+def open_ride(k):
+    st.session_state.ride = k
+
+
+def entry(k, title, about):
+    """One line of the list. The question can hold anything, so it only goes in the tooltip and through clean()."""
+    st.button(f"**{clean(title)}**  \n:small[{about}]", key=f"open-{k}", on_click=open_ride, args=(k,), width="stretch",
+              type="primary" if k == st.session_state.ride else "secondary", help=clean(reports[k]["question"]))
+
+
+def clean(text):
+    return re.sub(r"([\\\[\]*_`$:~<>#|])", r"\\\1", text)
+
+
+def badge(k):
+    ok = story.paths_ok(reports[k])
+    coal = sum(p["coal"] for p in ok)
+    dug = " · ⛏" if story.digs(reports[k]) else ""
+    return (f"{len(ok) - coal} 🎁 · {coal} 🪨" if coal else f"all {len(ok)} 🎁" if ok else "first chimney only") + dug
+
+
+def about(k):
+    d = story.dataset(reports[k])
+    return f"{clean(d['name'])} · {badge(k)}" if d else badge(k)
+
+
 with st.sidebar:
-    st.header("Sleigh rides")
-    current = st.radio("Sleigh rides", [NEW, *reports], key="ride", label_visibility="collapsed",
-                       format_func=lambda k: "➕ New ride" if k == NEW else names[k])
-    if current != NEW and not st.session_state.get("job") and reports[current]["paths"]:
-        st.divider()
-        if st.button("Preview the wait", help="Acts out this saved ride in about 20 seconds. Nothing is sent to Gemini or Archil."):
-            r = reports[current]
-            titles = [(p["fork"]["id"], p["fork"]["label"]) for p in r["paths"] if p["status"] == "ok"]
-            st.session_state.go_to = NEW
-            start(Job("preview", [("main", "First chimney"), *titles], rehearse(r), note="Preview of a saved ride, sped up."))
+    st.button("🛷 New ride", key="open-new", on_click=open_ride, args=(NEW,), width="stretch", type="primary" if st.session_state.ride == NEW else "secondary",
+              help="Ask your own question. It calls Gemini and Archil.")
+    for head, keys in (("⭐ Start here", stories[:1]), ("📚 More stories", stories[1:])):
+        if keys:
+            st.html(f'<p class="group">{head}</p>')
+            for k in keys:
+                entry(k, titles[k], about(k))
+    if rides:
+        st.html('<p class="group">🕘 Your rides</p>')
+        for k in rides:
+            q = reports[k]["question"]
+            entry(k, q if len(q) <= 46 else q[:45].rstrip() + "…", f"{k[4:6]}/{k[6:8]} {k[9:11]}\\:{k[11:13]} · {badge(k)}")
+    current = st.session_state.ride
+    st.caption("🎁 same answer · 🪨 answer changed · ⛏ dug deeper")
+    st.html('<p class="group">🔧 Tools</p>')
+    can_act = current != NEW and not st.session_state.get("job") and bool(reports[current]["paths"])
+    if st.button("Preview the wait", disabled=not can_act, width="stretch",
+                 help="Acts out the open ride in about 20 seconds. Nothing is sent to Gemini or Archil."):
+        r = reports[current]
+        chimneys = [(p["fork"]["id"], p["fork"]["label"]) for p in r["paths"] if p["status"] == "ok"]
+        st.session_state.go_to = NEW
+        start(Job("preview", [("main", "First chimney"), *chimneys], rehearse(r), note="Preview of a saved ride, sped up."))
+    st.caption("🎬 Recording mode: saved stories only." if LOCKED else "Opening a story is free. A new ride calls Gemini and Archil.")
 if current == NEW:
     new_ride()
 else:

@@ -7,7 +7,7 @@ from .report import language, quote
 SOURCES = {  # file in data/: (name, where it is from)
     "redcards.csv": ("Soccer red cards", "Silberzahn et al., 2018 (CC0). One row per player and referee."),
     "college_scorecard_demo.csv": ("US colleges", "College Scorecard, US Department of Education. One row per college."),
-    "berkeley_1973.csv": ("Berkeley admissions, 1973", "Bickel, Hammel & O'Connell, 1975. One row per applicant."),
+    "berkeley_1973.csv": ("Berkeley, 1973", "Bickel, Hammel & O'Connell, 1975. One row per applicant."),
     "sample.csv": ("12 made-up students", "Invented for a quick tour. One row per student."),
 }
 

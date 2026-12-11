@@ -14,13 +14,13 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
    錄完要恢復平常模式，先執行 `Remove-Item Env:DEMO_ONLY` 再重開
 2. 瀏覽器按 F11 全螢幕，用 1920×1080 錄，每一章剛好約一個畫面
 3. 換章節時**點上方的章節列**（1. The wish … 7. Santa's report），畫面會直接跳到那一章，不用慢慢捲
-   想錄 Santa 卡在煙囪的等待動畫，就按左邊的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
+   想錄 Santa 卡在煙囪的等待動畫，就按左邊「🔧 Tools」下的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
 4. 不要錄到 `.env`、終端機或 API key 的頁面
 5. 先練一次計時，超過 3 分鐘就刪掉標了「可刪」的句子
 
 ## 1. The problem (0:00–0:24)
 
-**畫面：** 第 1 章「🎅 The wish」，停在第一個結果（足球紅牌）最上方。說到 twenty 和 nine 時，指問題卡片最後一行「20 found a link; 9 found no clear one」。
+**畫面：** 第 1 章「🎅 The wish」，停在左邊「⭐ Start here」的足球紅牌（打開就是它）最上方。說到 twenty 和 nine 時，指問題卡片最後一行「20 found a link; 9 found no clear one」。
 
 > Twenty-nine research teams got the same soccer data and the same question. Are referees more likely to give red cards to dark-skinned players? Twenty teams found a link. Nine found no clear one. Same data. So when an AI gives you one confident answer, which team did you get?
 
