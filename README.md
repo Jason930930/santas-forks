@@ -86,7 +86,7 @@ We gave the same cases to a rival: one AI analyst, the same Gemini model, told t
 After each batch we improved the app, so each new batch is new data, committed with the scoring rules before either side ran it. Batch 3 tests only the chimneys the app ticks by itself: no AI proposals, no Dig deeper.
 
 - **It is small.** Seventeen traps, one run each, one small model. We made 27 of the 28 datasets, and we wrote the rules.
-- **Batch 3 was interrupted.** Connections kept dropping during Santa's runs. We resumed them without changing the code or repeating a finished step. The interrupted scores are in the git history, at 17cc313.
+- **Batch 3 was interrupted.** Connections kept dropping during Santa's runs. We resumed them without changing the code or repeating a finished step. The interrupted scores are in the git history, at 33f1af7.
 - **A coal can be wrong too.** In batch 3's miles trap, both miles chimneys gave coal, but one of them claimed a clear effect the other way, which is not true either.
 - **Batch 2's miss.** Santa skipped a sensor's -999 error code. Dropping outliers in the other column removed the same rows and gave coal, but our rules do not count that. We have since fixed the cause, and did not rescore.
 - **One scoring change after a run.** In batch 2, an answer from the rival was right but had a stray bracket. We counted it, which took it from 4 to 5.
