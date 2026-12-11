@@ -4,10 +4,12 @@ plan() runs the baseline and finds the choices; ride() runs the chosen ones; dig
 them. All remember what they have done."""
 import io
 import json
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
@@ -19,7 +21,7 @@ from .llm import GeminiLLM, vary, write_conclusion
 MANIFEST = ROOT / "archil_manifest.jsonl"  # what we made on Archil: its CLI cannot delete these
 OUT = "chimney"  # folder on each branch
 MAX_DIG = 3  # sub-chimneys per dig
-STORES = (CACHE, ROOT / "demo")  # each holds reports/*.json and charts/*.png; demo/ is in git
+STORES = (ROOT / "demo",) if os.getenv("DEMO_ONLY") else (CACHE, ROOT / "demo")  # each holds reports/*.json and charts/*.png; demo/ is in git
 
 
 def record(**entry) -> None:
@@ -40,12 +42,12 @@ def save(path, data) -> None:
 
 
 def load_reports() -> list[dict]:
-    """The demos in their own order, then the rest, newest first. A run in both stores shows once: your copy, the demo's note."""
+    """The demos in their own order, then the rest, newest first. A run in both stores shows once: your copy, plus
+    what only the demo has (its note, and for older rides the data and options)."""
     found = {}
     for store in reversed(STORES):
         for f in store.glob("reports/*.json"):
-            note = found.get(f.stem, {}).get("note")
-            found[f.stem] = {"note": note, **json.loads(f.read_text("utf-8"))}
+            found[f.stem] = {"note": None, **found.get(f.stem, {}), **json.loads(f.read_text("utf-8"))}
     order = ROOT / "demo" / "order.json"
     pinned = [k for k in json.loads(order.read_text("utf-8")) if k in found] if order.exists() else []
     return [found[k] for k in pinned + [k for k in sorted(found, reverse=True) if k not in pinned]]
@@ -169,15 +171,22 @@ def send(chosen: list[dict], start: dict, main: dict, checkpoint: str, client, l
     return paths
 
 
+def describe(csv_path, text: str) -> dict:
+    df = pd.read_csv(io.StringIO(text))
+    return {"file": Path(csv_path).name, "rows": len(df), "columns": len(df.columns)}
+
+
 def ride(planned: dict, csv_path, ids=None, *, client=None, llm=None, progress=lambda *_: None) -> dict:
     """ids: which options to run; None means the suggested ones."""
     base, run_id = planned["baseline"], planned["baseline"]["run_id"]
     chosen = [o for o in planned["options"] if (o["picked"] if ids is None else o["fork"]["id"] in ids)]
     checkpoint = f"cp-{run_id}" if chosen else None
     progress("main", "done", "main")
-    paths = send(chosen, base, base, checkpoint, client or ArchilClient(), llm or GeminiLLM(), load_csv_text(csv_path), progress) if chosen else []
+    text = load_csv_text(csv_path)
+    paths = send(chosen, base, base, checkpoint, client or ArchilClient(), llm or GeminiLLM(), text, progress) if chosen else []
     report = {"run_id": run_id, "question": base["question"], "checkpoint": checkpoint, "baseline": base, "paths": paths,
-              "score": fk.score(base["result"], [p["result"] for p in paths if p["status"] == "ok"])}
+              "score": fk.score(base["result"], [p["result"] for p in paths if p["status"] == "ok"]),
+              "data": describe(csv_path, text), "options": planned["options"]}
     save(CACHE / "reports" / f"{run_id}.json", report)
     return report
 

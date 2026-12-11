@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from santa import report, sleigh  # noqa: E402
+from santa import report, sleigh, story  # noqa: E402
 
 
 def path(label, value, p, coal, dig=None, parent="same"):
@@ -34,6 +34,33 @@ class Report(unittest.TestCase):
     def test_every_saved_demo(self):
         for r in sleigh.load_reports():
             self.assertTrue(report.build(r)["bottom"])
+
+
+class Story(unittest.TestCase):
+    def test_chapters_never_skip_a_number_or_show_an_empty_one(self):
+        plain = {**ride("q?", [path("A", 0.2, 0.01, False)]), "checkpoint": "cp"}
+        self.assertEqual(story.chapters(plain), ["wish", "first", "scout", "down", "route", "report"])
+        alone = {**ride("q?", []), "checkpoint": None}
+        self.assertEqual(story.chapters(alone), ["wish", "first", "scout", "report"])
+
+    def test_coal_is_dug_before_gifts(self):
+        kid = [path("K", 0.1, 0.2, True)]
+        r = ride("q?", [path("Gift", 0.2, 0.01, False, kid), path("Coal", 0.1, 0.3, True, kid)])
+        self.assertEqual([p["fork"]["label"] for p in story.digs(r)], ["Coal", "Gift"])
+        self.assertIn("“Coal”", story.narrate(r, "dig", story.digs(r)[0]))
+
+    def test_every_line_in_both_languages(self):
+        self.assertEqual(set(story.WORDS["en"]), set(story.WORDS["zh"]))
+        for r in sleigh.load_reports():
+            for q in (r["question"], "學費越貴收入越高嗎？"):
+                for c in story.chapters(r):
+                    said = story.narrate({**r, "question": q}, c, story.digs(r)[0] if c == "dig" else None)
+                    self.assertTrue(said and "{" not in said, said)
+
+    def test_a_ride_saved_without_its_options_lists_what_ran(self):
+        r = {**ride("q?", [{**path("A", 0.2, 0.01, False), "reason": "why"}])}
+        found, full = story.options(r)
+        self.assertEqual((len(found), full), (1, False))
 
 
 if __name__ == "__main__":

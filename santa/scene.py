@@ -12,7 +12,7 @@ COAL = (
     '<path d="M-19 -10L1 -6L-6 12L-24 10Z" fill="#23272f"/><path d="M8 4L24 -3L21 16L4 23Z" fill="#1b1e24"/>'
 )
 FLIGHT = 4.5  # seconds for the sleigh to cross
-LABELS = {"main": "Main answer", "same": "Same answer", "coal": "Answer changed"}
+LABELS = {"main": "First answer", "same": "Same answer", "coal": "Answer changed"}
 
 CSS = """
 *{box-sizing:border-box} body{margin:0;overflow:auto hidden;background:transparent;font-family:"Source Sans Pro","Segoe UI",sans-serif}

@@ -1,5 +1,5 @@
 {
-  "note": "29 research teams studied these data. 20 found a link; 9 found no clear one (Silberzahn et al., 2018). As odds ratios, the chimneys here say 1.27 (main), 1.11 (league), 1.32 (position) and 1.28 (physical traits). Dig under the coal, account for games played too, and league says 1.29: a clear link again.",
+  "note": "29 research teams were given these data and this question. 20 found a link; 9 found no clear one.",
   "run_id": "20261209-104548-700d05",
   "question": "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not.",
   "checkpoint": "cp-20261209-104548-700d05",
@@ -266,5 +266,124 @@
     "agree": 3,
     "total": 4,
     "percent": 75
-  }
+  },
+  "data": {
+    "file": "redcards.csv",
+    "rows": 124621,
+    "columns": 8
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "league",
+        "label": "Control for league",
+        "why": "league has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'league' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "league has 4 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "position",
+        "label": "Control for position",
+        "why": "position has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'position' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Position affects tackling frequency and card rates independently of skin tone.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "model1",
+        "kind": "model",
+        "column": "red_cards",
+        "label": "Count red_cards",
+        "why": "red_cards goes up to 2; yes or no treats them all alike",
+        "prep": "",
+        "change": "model the count in 'red_cards' with Poisson regression and robust (HC0) standard errors in place of logistic regression; metric_value is the same predictor's coefficient",
+        "risk": ""
+      },
+      "reason": "Ignoring multiple red cards loses variance, subtly shifting the odds ratio.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "rate1",
+        "kind": "rate",
+        "column": "games",
+        "label": "Count red_cards per games",
+        "why": "More games means more chances for red_cards",
+        "prep": "",
+        "change": "take 'games' into account as exposure: use 'red_cards' per 'games', or in a logistic or count model add the log of 'games' as a covariate or offset",
+        "risk": ""
+      },
+      "reason": "Exposure time drives cumulative events; adjusting for games played changes risk most.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "league",
+        "label": "Leave out Germany",
+        "why": "The biggest group in league: does the answer hold without it?",
+        "prep": "df = df[df['league'] != 'Germany']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in league: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset2",
+        "kind": "subset",
+        "column": "position",
+        "label": "Leave out midfielder",
+        "why": "The biggest group in position: does the answer hold without it?",
+        "prep": "df = df[df['position'] != 'midfielder']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in position: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "red_cards",
+        "label": "Offset by exposure (games played)",
+        "why": "Players accumulate more red cards simply by playing more matches, making exposure duration critical.",
+        "prep": "",
+        "change": "Use Poisson or negative binomial regression with an offset for log(games) instead of binary logistic regression.",
+        "risk": "measure"
+      },
+      "reason": "Players accumulate more red cards simply by playing more matches, making exposure duration critical.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "skin_tone",
+        "label": "Control for physical traits",
+        "why": "Player size affects tackling intensity and referee disciplinary actions, which can confound the relationship.",
+        "prep": "",
+        "change": "Include height and weight as covariates in the logistic regression formula alongside skin_tone.",
+        "risk": "confounder"
+      },
+      "reason": "Player size affects tackling intensity and referee disciplinary actions, which can confound the relationship.",
+      "picked": false
+    }
+  ]
 }

@@ -136,5 +136,60 @@
     "total": 4,
     "percent": 100
   },
-  "note": "The same data, measured as red cards per game. Santa suggested the log of games too, but it makes no sense as a divisor, so we left it out and added goals."
+  "note": "The same data, measured as red cards per game. Santa suggested the log of games too, but it makes no sense as a divisor, so we left it out and added goals.",
+  "data": {
+    "file": "redcards.csv",
+    "rows": 124621,
+    "columns": 8
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "league",
+        "label": "Control for league",
+        "why": "league has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different leagues have different refereeing strictness and demographic distributions.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "position",
+        "label": "Control for position",
+        "why": "position has 4 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Different positions commit more fouls and receive more cards.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "goals",
+        "label": "Control for goals",
+        "why": "goals moves with games (rank correlation +0.34)",
+        "prep": ""
+      },
+      "reason": "goals moves with games (rank correlation +0.34)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "games",
+        "label": "Log of games",
+        "why": "A few values are far larger than the rest (skew 3.1)",
+        "prep": "df['games'] = np.log(df['games'])"
+      },
+      "reason": "Corrects skewness in game counts to stabilize statistical modeling.",
+      "picked": true
+    }
+  ]
 }

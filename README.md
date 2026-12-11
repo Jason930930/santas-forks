@@ -8,10 +8,10 @@ Built for the Archil Holiday Hackathon.
 
 Santa is the analyst, and each choice is a chimney:
 
-- 🎁 **Gift:** this path reaches the same answer as the main one.
+- 🎁 **Gift:** this path reaches the same answer as the first one, which takes the data as it came.
 - 🪨 **Coal:** this path changes the answer. Check it before you trust either.
 
-[Full screenshot](docs/screenshot.png)
+Each result reads as one story in up to seven chapters: the wish, the first chimney, scouting the rooftops, down the chimneys, digging deeper, the sleigh route and Santa's report. [See a whole ride](docs/screenshot.png)
 
 ## 29 teams, one question, two answers
 
@@ -21,7 +21,7 @@ We sent the question down four chimneys, as a yes-or-no logistic regression on 1
 
 | | Odds ratio | p | Answer |
 |---|---|---|---|
-| Main: the data as it came | 1.27 | 0.004 | a link |
+| First: the data as it came | 1.27 | 0.004 | a link |
 | Control for position 🎁 | 1.32 | 0.002 | a link |
 | Control for height and weight 🎁 ✨ proposed by the AI | 1.28 | 0.003 | a link |
 | **Control for league** 🪨 | **1.11** | 0.24 | **no clear link** |
@@ -46,7 +46,7 @@ We asked two questions about 1,713 US colleges that mainly award bachelor's degr
 
 | Chimney | Correlation of cost and earnings | p | Colleges |
 |---|---|---|---|
-| Main: the data as it came | +0.55 | < 0.001 | 1,547 |
+| First: the data as it came | +0.55 | < 0.001 | 1,547 |
 | Control for ownership (public or private) | +0.66 | < 0.001 | 1,547 |
 | Control for admission rate | +0.44 | < 0.001 | 1,401 |
 | Control for selectivity | +0.42 | < 0.001 | 1,547 |
@@ -57,7 +57,7 @@ Every path says yes. That is a link, not proof that cost causes earnings. Admiss
 
 | Chimney | Private minus public, per year | p | Colleges |
 |---|---|---|---|
-| Main: the data as it came | +$1,586 | 0.062 | 1,575 |
+| First: the data as it came | +$1,586 | 0.062 | 1,575 |
 | Fill in missing earnings | +$1,384 | 0.092 | 1,651 |
 | Control for selectivity | -$286 | 0.74 | 1,575 |
 | **Control for annual cost** 🪨 | **-$17,603** | < 0.001 | 1,507 |
@@ -95,14 +95,14 @@ After each batch we improved the app, so each new batch is new data, committed w
 
 ## How it works
 
-1. **Main chimney.** Gemini reads the column names and first rows, and writes a pandas script. It runs on Archil. If it crashes, Gemini sees the error and tries again, up to twice.
+1. **First chimney.** Gemini reads the column names and first rows, and writes a pandas script. It runs on Archil. If it crashes, Gemini sees the error and tries again, up to twice.
 2. **Find the forks.** Rules look for seven kinds of choice: outliers, missing values, skew, hidden causes, the test or model, what is measured (such as a total or a rate), and who is included.
 3. **Ask the AI for more.** Gemini may propose up to two more. Each must use real columns, keep the question, and be sound on its own merits, not "to see if the result flips". Code checks what it can, then Gemini takes a second look.
 4. **Pick the chimneys.** Each kind of risk found gets one, and Gemini ranks which to try. Leaving out a group and the AI's proposals are never ticked for you. You can change the selection.
 5. **Branch.** One checkpoint, then one Archil branch per chimney. Where possible, a chimney runs the same script on changed data, so the choice is the only difference. The others edit the script.
-6. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the main one. If there is no test, the number must be within 20%. Otherwise it is coal.
-7. **Dig deeper.** Under any chimney, up to three more choices on top of it, as branches of its branch. Each is compared with the main answer and with the chimney above.
-8. **Santa's report.** A summary at the end: the main answer, gifts and coal at each level, the choices the answer hinges on, and what digging found. It is built from the numbers alone, with no AI, and follows the question's language (English or Chinese).
+6. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the first one. If there is no test, the number must be within 20%. Otherwise it is coal.
+7. **Dig deeper.** Under any chimney, up to three more choices on top of it, as branches of its branch. Each is compared with the first answer and with the chimney above.
+8. **Santa's report.** A summary at the end: the first answer, gifts and coal at each level, the choices the answer hinges on, and what digging found. It is built from the numbers alone, with no AI, and follows the question's language (English or Chinese).
 
 Conclusions are written after the numbers are in. In an early test, Gemini wrote "significant positive correlation" into its script before running it, and the result was -0.43.
 

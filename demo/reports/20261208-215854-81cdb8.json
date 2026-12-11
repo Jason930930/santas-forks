@@ -135,5 +135,84 @@
     "agree": 4,
     "total": 4,
     "percent": 100
-  }
+  },
+  "data": {
+    "file": "college_scorecard_demo.csv",
+    "rows": 1713,
+    "columns": 8
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "median_earnings",
+        "label": "Drop median_earnings outliers",
+        "why": "69 rows outside 2.112e+04 to 9.776e+04",
+        "prep": "df = df[df['median_earnings'].isna() | df['median_earnings'].between(21123.25, 97757.25)]"
+      },
+      "reason": "69 rows outside 2.112e+04 to 9.776e+04",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "median_earnings",
+        "label": "Fill in missing median_earnings",
+        "why": "5% of values are missing; those rows are normally skipped",
+        "prep": "df['median_earnings'] = df['median_earnings'].fillna(df['median_earnings'].median())"
+      },
+      "reason": "5% of values are missing; those rows are normally skipped",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "ownership",
+        "label": "Control for ownership",
+        "why": "ownership has 3 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Public and private colleges differ greatly in both cost and graduate earnings.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "admission_rate",
+        "label": "Control for admission_rate",
+        "why": "admission_rate moves with annual_cost (rank correlation -0.31)",
+        "prep": ""
+      },
+      "reason": "Admission rates correlate with costs and impact the types of students admitted.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "undergraduates",
+        "label": "Control for undergraduates",
+        "why": "undergraduates moves with median_earnings (rank correlation +0.35)",
+        "prep": ""
+      },
+      "reason": "undergraduates moves with median_earnings (rank correlation +0.35)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "selectivity",
+        "label": "Control for selectivity",
+        "why": "selectivity has 5 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Selective schools often cost more and produce much higher earner outcomes.",
+      "picked": true
+    }
+  ]
 }

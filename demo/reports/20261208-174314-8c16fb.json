@@ -138,5 +138,60 @@
     "agree": 3,
     "total": 4,
     "percent": 75
-  }
+  },
+  "data": {
+    "file": "sample.csv",
+    "rows": 12,
+    "columns": 4
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "study_hours",
+        "label": "Drop study_hours outliers",
+        "why": "1 row outside -4.5 to 17.5",
+        "prep": "df = df[df['study_hours'].isna() | df['study_hours'].between(-4.5, 17.5)]"
+      },
+      "reason": "Extreme study hour outliers can exert high leverage and distort the regression slope.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "score",
+        "label": "Drop score outliers",
+        "why": "1 row outside 26.88 to 111.9",
+        "prep": "df = df[df['score'].isna() | df['score'].between(26.875, 111.875)]"
+      },
+      "reason": "1 row outside 26.88 to 111.9",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "gender",
+        "label": "Control for gender",
+        "why": "gender has 2 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Controlling for gender addresses potential confounding or Simpson's paradox in test scores.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "study_hours",
+        "label": "Log of study_hours",
+        "why": "A few values are far larger than the rest (skew 2.4)",
+        "prep": "df['study_hours'] = np.log(df['study_hours'])"
+      },
+      "reason": "Log transforming highly skewed study hours linearizes non-linear relationships with scores.",
+      "picked": true
+    }
+  ]
 }

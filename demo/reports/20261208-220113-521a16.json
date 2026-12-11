@@ -141,5 +141,72 @@
     "agree": 3,
     "total": 4,
     "percent": 75
-  }
+  },
+  "data": {
+    "file": "college_scorecard_demo.csv",
+    "rows": 1713,
+    "columns": 8
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "median_earnings",
+        "label": "Drop median_earnings outliers",
+        "why": "69 rows outside 2.112e+04 to 9.776e+04",
+        "prep": "df = df[df['median_earnings'].isna() | df['median_earnings'].between(21123.25, 97757.25)]"
+      },
+      "reason": "69 rows outside 2.112e+04 to 9.776e+04",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "impute1",
+        "kind": "impute",
+        "column": "median_earnings",
+        "label": "Fill in missing median_earnings",
+        "why": "5% of values are missing; those rows are normally skipped",
+        "prep": "df['median_earnings'] = df['median_earnings'].fillna(df['median_earnings'].median())"
+      },
+      "reason": "Missing earnings data for some colleges could bias the overall comparison.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "annual_cost",
+        "label": "Control for annual_cost",
+        "why": "annual_cost moves with median_earnings (rank correlation +0.49)",
+        "prep": ""
+      },
+      "reason": "Private colleges cost more, which strongly affects alumni earnings comparisons.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "undergraduates",
+        "label": "Control for undergraduates",
+        "why": "undergraduates moves with median_earnings (rank correlation +0.35)",
+        "prep": ""
+      },
+      "reason": "undergraduates moves with median_earnings (rank correlation +0.35)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "selectivity",
+        "label": "Control for selectivity",
+        "why": "selectivity has 5 groups and may affect the answer",
+        "prep": ""
+      },
+      "reason": "Selectivity drives both admissions and graduate earnings outcomes significantly.",
+      "picked": true
+    }
+  ]
 }

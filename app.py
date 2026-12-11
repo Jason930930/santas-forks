@@ -1,5 +1,6 @@
 """streamlit run app.py"""
 import hashlib
+import os
 import time
 from html import escape
 from pathlib import Path
@@ -8,30 +9,19 @@ import streamlit as st
 
 from santa import forks as fk
 from santa import report as santa_summary
-from santa import scene, sleigh
+from santa import scene, sleigh, story
 from santa.engine import CACHE
 from santa.job import Job, rehearse
 
 ROOT = Path(__file__).resolve().parent
 UPLOAD = "Upload my own CSV"
 NEW = "new"
+LOCKED = bool(os.getenv("DEMO_ONLY"))  # for recording: only the saved demos, and nothing that calls an API
 SAMPLES = {  # name: (file, question)
     "Soccer red cards (29-team study)": ("redcards.csv", "Are soccer referees more likely to give red cards to dark-skin-toned players? Use logistic regression: red card or not."),
     "US colleges (College Scorecard)": ("college_scorecard_demo.csv", "Do graduates of more expensive colleges earn more?"),
     "12 made-up students (quick tour)": ("sample.csv", "Do students who study longer get higher scores?"),
 }
-VERDICTS = {
-    "unclear": "No clear effect",
-    "positive": "Clear, positive",
-    "negative": "Clear, negative",
-    "zero": "Exactly zero",
-}
-COMPARED = {
-    "same": "Same answer",
-    "changed": "Different answer",
-    "reversed": "Opposite answer",
-}
-
 st.set_page_config(page_title="Santa's Forks", page_icon="🎅", layout="wide")
 st.html("""<style>
 .stApp {background: radial-gradient(1200px 500px at 70% -10%, #1d3a5f 0%, #0c1a2e 60%) fixed;}
@@ -40,7 +30,7 @@ st.html("""<style>
 .sum.coal {border-left-color:#e0a93b;}
 .sum b {font-size:1.35rem; display:block; margin-bottom:4px; color:#fff;}
 .sum span {color:#c9d5e5;}
-.card {min-height:76px;} @media (max-width:1700px) {.card {min-height:134px;}} @media (max-width:640px) {.card {min-height:0;}}
+.card {min-height:72px;} @media (max-width:1700px) {.card {min-height:112px;}} @media (max-width:640px) {.card {min-height:0;}}
 .stColumn :is(.card, .ans, .tag), .stColumn [data-testid="stCaptionContainer"] {text-align:center;}
 .name {margin:0; color:#c9d5e5; font-size:.9rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .num {margin:0; color:#fff; font-size:2.3rem; line-height:1.25; text-align:center;}
@@ -58,6 +48,27 @@ st.html("""<style>
 .report td {color:#eef3fa; padding:6px 0;}
 .report .bottom {font-size:1.15rem; font-weight:600; color:#fff; margin:14px 0 6px;}
 .report .caveat {color:#9fb4cf; font-size:.9rem; margin:0;}
+.stElementContainer:has(.steps), .element-container:has(.steps) {position:sticky; top:3.75rem; z-index:90;}
+.steps {display:flex; gap:6px; padding:8px 0; background:#0f2038; border-bottom:1px solid #24405f; overflow-x:auto; scrollbar-width:none;}
+.steps a {flex:1 0 auto; text-align:center; color:#c9d5e5; text-decoration:none; font-size:.86rem; padding:5px 10px; border-radius:99px; background:#17304d; white-space:nowrap;}
+@media (max-width:1700px) {.steps {gap:4px;} .steps a {font-size:.76rem; padding:5px 6px;}}
+.steps a:hover, .steps a:focus-visible {background:#c8473d; color:#fff;}
+.ch {scroll-margin-top:8rem; margin:2.6rem 0 .4rem; display:flex; gap:16px; align-items:flex-start;}
+.ch.one {margin-top:.4rem;}
+.ch i {flex:none; font-style:normal; width:44px; height:44px; line-height:44px; text-align:center; border-radius:50%; background:#c8473d; color:#fff; font-weight:700; font-size:1.2rem;}
+.ch h2 {margin:0; padding:0; font-size:1.75rem; line-height:1.3; color:#fff;}
+.ch p {margin:2px 0 0; color:#c9d5e5; font-size:1.08rem; font-style:italic; max-width:140ch;}
+.wish {background:#13243d; border:1px solid #2e4a6e; border-radius:14px; padding:18px 22px;}
+.wish b {display:block; font-size:1.5rem; line-height:1.35; color:#fff;}
+.wish span {display:block; margin-top:8px; color:#b9c7da;} .wish em {font-style:normal; color:#f0c264; font-weight:600;}
+.stColumn .first .ans {font-size:1.5rem; margin:0; text-align:left;} .first .num {text-align:left; font-size:3.4rem;} .first .name {text-align:left;}
+.first p.say {font-size:1.08rem; margin:.8rem 0 0; max-width:60ch;}
+.opts h4 {margin:0 0 6px; padding:0; font-size:1.05rem; color:#fff;}
+.opts div {background:#13243d; border-left:4px solid #7fb685; border-radius:8px; padding:9px 14px; margin-bottom:8px;}
+.opts.left div {border-left-color:#4a6282; opacity:.85;}
+.opts b {color:#fff;} .opts p {margin:1px 0 0; font-size:.9rem; color:#b9c7da;}
+.chip {font-style:normal; font-size:.76rem; color:#b9c7da; border:1px solid #3b587c; border-radius:99px; padding:1px 8px; margin-left:8px; white-space:nowrap;}
+.chip.ai {color:#d9c2ff; border-color:#8a6cc0;}
 .say {color:#e6edf6; font-size:.95rem; margin:.3rem 0;}
 </style>""")
 
@@ -66,37 +77,49 @@ def p_text(p):
     return "no test" if p is None else "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
-def summary(report):
-    ok = [p for p in report["paths"] if p["status"] == "ok"]
-    coal = [p for p in ok if p["coal"]]
-    s = report["score"]
-    if not ok:
-        return "", "Only the main chimney was used", "There was nothing to compare it with, so this answer is untested."
-    tally = f"{s['agree']} of {s['total']} chimneys gave the same answer."
-    if coal:
-        names = ", ".join(p["fork"]["label"] for p in coal)
-        head = f"🪨 {len(coal)} {'lump' if len(coal) == 1 else 'lumps'} of coal worth checking"
-        return "coal", head, f"{tally} The answer changes with: {names}. Look there before you trust any of them."
-    return "", "🎁 The same gift down every chimney", f"{tally} None of these choices changed it. That is not proof that it is right."
+def number_text(value):
+    return f"{value:+,.0f}" if abs(value) >= 1000 else f"{value:+.3g}"
 
 
-def chimney(report, title, why, result, coal, compared, path_id, code, fork=None, parent=None):
-    """parent: for a sub-chimney, how its answer compares with the chimney above."""
-    cls = " coal" if coal else ""
+def steps(report):
+    w = story.words(report["question"])
+    st.html('<div class="steps">' + "".join(f'<a href="#ch-{c}">{i}. {w[c]}</a>' for i, c in enumerate(story.chapters(report), 1)) + "</div>")
+
+
+def chapter(number, name, title, says):
+    st.html(f'<div class="ch{" one" if number == 1 else ""}" id="ch-{name}"><i>{number}</i><div><h2>{escape(title)}</h2><p>{escape(says)}</p></div></div>')
+
+
+def first_chimney(base, w):
+    """The main answer, in full."""
+    result = base["result"]
+    left, right = st.columns([1, 1], gap="large", vertical_alignment="center")
+    with left:
+        st.html(f'<div class="first"><p class="ans">{w[fk.verdict(result)]}</p><p class="num">{number_text(result["metric_value"])}</p>'
+                f'<p class="name">{escape(result["metric_name"])} · {p_text(result["p_value"])} · {result["n"]:,} {w["rows"]}</p>'
+                f'<p class="say">{escape(result.get("conclusion", ""))}</p></div>')
+        with st.expander(w["how"]):
+            st.code(base["code"], language="python", height=240)
+    with right:
+        chart = sleigh.chart_path(base["run_id"], "main")
+        if chart:
+            st.image(str(chart))
+
+
+def chimney(report, title, why, result, coal, compared, path_id, code, w, fork=None, parent=None):
+    """compared, parent: lines on how this answer compares with the first chimney's, and with the one above."""
     fork = fork or {}
-    badge = '<em class="ai">✨ AI-proposed</em> ' if fork.get("kind") == "ai" else ""
+    badge = f'<em class="ai">{w["ai"]}</em> ' if fork.get("kind") == "ai" else ""
     st.html(f'<div class="card"><h4>{escape(title)}</h4><p>{badge}{escape(why)}</p></div>')
-    below = f'<p class="tag">{escape(parent)}</p>' if parent else ""
-    st.html(f'<p class="ans">{VERDICTS[fk.verdict(result)]}</p><p class="tag{cls}">{escape(compared)}</p>{below}')
-    value, name = result["metric_value"], escape(result["metric_name"])
-    number = f"{value:+,.0f}" if abs(value) >= 1000 else f"{value:+.3g}"
-    st.html(f'<p class="name" title="{name}">{name}</p><p class="num">{number}</p>')
-    st.caption(f"{p_text(result['p_value'])} · {result['n']} rows")
-    chart = sleigh.chart_path(report["run_id"], path_id)
-    if chart:
-        st.image(str(chart))
-    st.html(f'<p class="say">{escape(result.get("conclusion", ""))}</p>')
-    with st.expander("How it was done"):
+    name = escape(result["metric_name"])
+    below = "".join(f'<p class="tag{" coal" if coal and i == 0 else ""}">{escape(line)}</p>' for i, line in enumerate([compared, parent]) if line)
+    st.html(f'<p class="ans">{w[fk.verdict(result)]}</p><p class="num">{number_text(result["metric_value"])}</p>'
+            f'<p class="name" title="{name}">{name}</p><p class="name">{p_text(result["p_value"])} · {result["n"]:,} {w["rows"]}</p>{below}')
+    with st.expander(w["more"]):
+        chart = sleigh.chart_path(report["run_id"], path_id)
+        if chart:
+            st.image(str(chart))
+        st.html(f'<p class="say">{escape(result.get("conclusion", ""))}</p>')
         if fork.get("prep"):
             st.caption("The one change to the data")
             st.code(fork["prep"], language="python")
@@ -107,7 +130,7 @@ def chimney(report, title, why, result, coal, compared, path_id, code, fork=None
 
 
 def route_map(report):
-    rows = [(0, "Main chimney", "main disk", False, "ok")]
+    rows = [(0, "First chimney", "main disk", False, "ok")]
     for p in report["paths"]:
         rows.append((1, p["fork"]["label"], p["branch"], p.get("coal", False), p["status"]))
         for c in p.get("dig", {}).get("paths", []):
@@ -135,19 +158,56 @@ def route_map(report):
                    f'stroke-dasharray="{"none" if i == 0 else "8 5"}"/>{icon}'
                    f'<text x="{x + 50}" y="{y - 2}" fill="#fff" font-size="16">{escape(label)}</text>'
                    f'<text x="{x + 50}" y="{y + 17}" fill="#8296b0" font-size="12">{escape(sub)}</text>')
-    st.image("".join(out) + "</svg>", width="stretch")  # st.html would strip the SVG
+    st.image("".join(out) + "</svg>", width=wide)  # st.html would strip the SVG
 
 
 def show(report):
-    cls, head, text = summary(report)
-    st.subheader(report["question"])
-    st.html(f'<div class="sum {cls}"><b>{escape(head).replace("🪨", '<i class="lump">🪨</i>')}</b><span>{escape(text)}</span></div>')
+    """One ride, told as a story. Chapters with nothing in them are left out."""
+    w = story.words(report["question"])
+    tell = {"wish": wish, "first": lambda r, w: first_chimney(r["baseline"], w), "scout": scouted, "down": down,
+            "dig": show_digs, "route": route, "report": santa_report}
+    steps(report)
+    for i, name in enumerate(story.chapters(report), 1):
+        chapter(i, name, w[name], story.narrate(report, name, story.digs(report)[0] if name == "dig" else None))
+        tell[name](report, w)
 
-    if report.get("note"):
-        st.caption(report["note"])
 
-    ok = [p for p in report["paths"] if p["status"] == "ok"]
-    base = report["baseline"]
+def wish(report, w):
+    d = story.dataset(report)
+    about = ""
+    if d:
+        about = f'<span>{w["file"]}: <em>{escape(d["name"])}</em> · {d["rows"]:,} {w["rows"]} · {d["columns"]} {w["columns"]}</span>'
+        if d["source"]:
+            about += f'<span style="margin-top:2px">{escape(d["source"])}</span>'
+    note = f'<span>{escape(report["note"])}</span>' if report.get("note") else ""
+    st.html(f'<div class="wish"><b>{escape(report["question"])}</b>{about}{note}</div>')
+
+
+def scouted(report, w):
+    found, _ = story.options(report)
+    if not found:
+        return
+    ran = {p["fork"]["id"] for p in report["paths"]}
+    groups = [(w["tried"], "", [o for o in found if o["fork"]["id"] in ran]), (w["left"], " left", [o for o in found if o["fork"]["id"] not in ran])]
+    groups = [g for g in groups if g[2]]
+    for col, (head, cls, rows) in zip(st.columns(2, gap="large"), groups):
+        with col:
+            st.html(f'<div class="opts{cls}"><h4>{head}</h4>' + "".join(option_row(o, w) for o in rows) + "</div>")
+    st.caption(w["how_picked"])
+
+
+def option_row(o, w):
+    fork = fk.Fork(**o["fork"])
+    chips = f'<i class="chip">{escape(fk.RISKS.get(fork.category, fork.category))}</i>'
+    if fork.kind == "ai":
+        chips += f'<i class="chip ai">{w["ai"]}</i>'
+    elif o["picked"]:
+        chips += f'<i class="chip">{w["pick"]}</i>'
+    return f'<div><b>{escape(fork.label)}</b>{chips}<p>{escape(o["reason"])}</p></div>'
+
+
+def down(report, w):
+    ok, base = story.paths_ok(report), report["baseline"]
     cards = [None, *ok]
     for start in range(0, len(cards), 4):
         row = cards[start:start + 4]
@@ -158,38 +218,34 @@ def show(report):
         for col, p in zip(st.columns(columns), row):
             with col:
                 if p is None:
-                    chimney(report, "Main chimney", "The data as it came", base["result"], False,
-                            "The usual answer", "main", base["code"])
+                    chimney(report, w["first_card"], w["first_why"], base["result"], False, w["usual"], "main", base["code"], w)
                 else:
                     f = p["fork"]
-                    chimney(report, f["label"], p["reason"], p["result"], p["coal"], COMPARED[p["compared"]],
-                            f["id"], p["code"], f)
+                    chimney(report, f["label"], p["reason"], p["result"], p["coal"],
+                            story.difference(w, base["result"], p["result"]), f["id"], p["code"], w, f)
                     dig_button(report, p)
-    for p in ok:
-        if "dig" in p:
-            show_dig(report, p)
     for p in report["paths"]:
         if p["status"] != "ok":
             st.warning(f"Santa got stuck: {p['fork']['label']}. It is left out of the count. Send the sleigh again to retry.")
             with st.expander("What went wrong"):
                 st.code(p["error"] or "")
-
-    if report["checkpoint"]:
-        st.subheader("Sleigh route")
-        st.caption("Each extra chimney is a real Archil branch from a checkpoint, so no path can touch another's files. "
-                   "Dig deeper, and a branch grows branches of its own.")
-        route_map(report)
-        with st.expander("Files each branch added"):
-            for p in [q for x in ok for q in (x, *x.get("dig", {}).get("paths", [])) if q["status"] == "ok"]:
-                st.markdown(f"**{escape(p['fork']['label'])}** · `{p['branch']}` · `{p['branch_disk']}`")
-                st.code("\n".join(f"+ {f}" for f in p["files"]), language=None)
-    santa_report(report)
+    if not ok:
+        st.caption(w["untested"])
+    elif any(p["coal"] for p in ok) and not story.digs(report):
+        st.caption(w["no_dig"])
 
 
-def santa_report(report):
+def route(report, w):
+    route_map(report)
+    with st.expander("Files each branch added"):
+        for p in [q for x in story.paths_ok(report) for q in (x, *x.get("dig", {}).get("paths", [])) if q["status"] == "ok"]:
+            st.markdown(f"**{escape(p['fork']['label'])}** · `{p['branch']}` · `{p['branch_disk']}`")
+            st.code("\n".join(f"+ {f}" for f in p["files"]), language=None)
+
+
+def santa_report(report, w):
     """Built from the saved numbers only, so it needs no keys."""
     r = santa_summary.build(report)
-    st.subheader(r["title"])
     rows = "".join(f"<tr><th>{escape(h)}</th><td>{escape(t)}</td></tr>" for h, t in r["lines"])
     st.html(f'<div class="report"><table>{rows}</table><p class="bottom">{escape(r["bottom"])}</p>'
             f'<p class="caveat">{escape(r["caveat"])}</p></div>')
@@ -201,28 +257,30 @@ def dig_button(report, p):
     if subs and not stuck:
         return
     if st.button("Retry the stuck ones" if stuck else "⛏ Dig deeper", key=f"dig-{report['run_id']}-{p['fork']['id']}", width="stretch",
-                 disabled="job" in st.session_state,
+                 disabled=LOCKED or "job" in st.session_state,
                  help=f"Try up to {sleigh.MAX_DIG} more choices on top of this one, on branches of its branch. Needs both API keys."):
         st.session_state.go_to = NEW
         start(Job("dig", [(p["fork"]["id"], p["fork"]["label"])], note=f"Digging deeper under: {p['fork']['label']}",
                   work=lambda progress: sleigh.dig(report, p["fork"]["id"], progress=progress)))
 
 
-def show_dig(report, p):
-    subs = [c for c in p["dig"]["paths"] if c["status"] == "ok"]
-    st.subheader(f"⛏ Deeper: {p['fork']['label']}")
-    st.caption("Each one adds one more choice to this chimney's. Gift or coal still means: the same as the main answer, or not.")
-    if subs:
-        columns = max(len(subs), 2)
-        st.iframe(scene.house(["coal" if c["coal"] else "same" for c in subs], columns, nonce=f"{report['run_id']}-{p['fork']['id']}"), height=scene.HEIGHT)
-        for col, c in zip(st.columns(columns), subs):
-            with col:
-                f = c["fork"]
-                chimney(report, f"+ {f['label']}", c["reason"], c["result"], c["coal"], f"{COMPARED[c['compared']]} from the main chimney".replace("Same answer from", "Same answer as"),
-                        f["id"], c["code"], f, f"{COMPARED[c['compared_parent']]} from the one above".replace("Same answer from", "Same answer as"))
-    for c in p["dig"]["paths"]:
-        if c["status"] != "ok":
-            st.warning(f"Santa got stuck: {c['fork']['label']}.")
+def show_digs(report, w):
+    main = report["baseline"]["result"]
+    for i, p in enumerate(story.digs(report)):
+        if i:
+            st.html(f'<div class="ch"><div><p>{escape(story.narrate(report, "dig", p))}</p></div></div>')
+        subs = [c for c in p["dig"]["paths"] if c["status"] == "ok"]
+        if subs:
+            columns = max(len(subs), 2)
+            st.iframe(scene.house(["coal" if c["coal"] else "same" for c in subs], columns, nonce=f"{report['run_id']}-{p['fork']['id']}"), height=scene.HEIGHT)
+            for col, c in zip(st.columns(columns), subs):
+                with col:
+                    f = c["fork"]
+                    chimney(report, f"{p['fork']['label']} + {f['label']}", c["reason"], c["result"], c["coal"],
+                            w["vs_main"].format(x=w[c["compared"]]), f["id"], c["code"], w, f, w["vs_parent"].format(parent=p["fork"]["label"], x=w[c["compared_parent"]]))
+        for c in p["dig"]["paths"]:
+            if c["status"] != "ok":
+                st.warning(f"Santa got stuck: {c['fork']['label']}.")
 
 
 def friendly(e):
@@ -272,6 +330,7 @@ def new_ride():
     else:
         st.html('<p class="lede">An AI analyst quietly makes choices for you, like what to do with outliers. One small choice can '
                 "flip the answer. Santa tries each choice down its own chimney, so you can see which ones matter.</p>")
+        chapter(1, "wish", story.WORDS["en"]["wish"], story.WORDS["en"]["say_wish"])
     if "job_error" in st.session_state:
         friendly(st.session_state.job_error)
     source = st.radio("Data", [*SAMPLES, UPLOAD], horizontal=True, key="source", disabled=busy)
@@ -290,18 +349,21 @@ def new_ride():
     else:
         csv = ROOT / "data" / sample if sample else None
 
-    if st.button("Scout the chimneys", type="primary", disabled=busy or not (question and csv)):
+    if st.button("Scout the chimneys", type="primary", disabled=LOCKED or busy or not (question and csv)):
         st.session_state.pop("plan", None)
-        start(Job("scout", [("main", "Main chimney")], note="Santa is scouting. A busy AI model can take a few minutes.",
+        start(Job("scout", [("main", "First chimney")], note="Santa is scouting. A busy AI model can take a few minutes.",
                   work=lambda progress: {"csv": str(csv), "question": question, **sleigh.plan(csv, question, progress=progress)}))
 
     planned = st.session_state.get("plan")
     if not planned or (planned["csv"], planned["question"]) != (str(csv), question):
         return
-    st.subheader("Which chimneys should Santa try?")
+    w = story.words(question)
+    chapter(2, "first", w["first"], w["say_first"])
+    first_chimney(planned["baseline"], w)
+    chapter(3, "scout", w["scout"], story.narrate({"question": question, "options": planned["options"]}, "scout"))
     run_id, chosen = planned["baseline"]["run_id"], []
-    if not planned["options"]:
-        st.info("Santa found no risky choices in this data, so there is only the main chimney.")
+    if planned["options"]:
+        st.caption(w["how_picked"])
     for o in planned["options"]:
         if o["fork"]["kind"] == "ai":
             tag = " :violet-badge[✨ AI-proposed]"
@@ -311,7 +373,7 @@ def new_ride():
             chosen.append((o["fork"]["id"], o["fork"]["label"]))
     if st.button("Send the sleigh 🛷", type="primary", disabled=busy):
         ids = [i for i, _ in chosen]
-        start(Job("send", [("main", "Main chimney"), *chosen], note="The deeper Santa gets, the closer that chimney is to an answer.",
+        start(Job("send", [("main", "First chimney"), *chosen], note="The deeper Santa gets, the closer that chimney is to an answer.",
                   work=lambda progress: sleigh.ride(planned, csv, ids, progress=progress)))
 
 
@@ -334,7 +396,7 @@ with st.sidebar:
             r = reports[current]
             titles = [(p["fork"]["id"], p["fork"]["label"]) for p in r["paths"] if p["status"] == "ok"]
             st.session_state.go_to = NEW
-            start(Job("preview", [("main", "Main chimney"), *titles], rehearse(r), note="Preview of a saved ride, sped up."))
+            start(Job("preview", [("main", "First chimney"), *titles], rehearse(r), note="Preview of a saved ride, sped up."))
 if current == NEW:
     new_ride()
 else:

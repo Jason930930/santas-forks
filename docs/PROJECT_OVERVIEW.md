@@ -49,7 +49,7 @@
 | 故事 | 實際對應 |
 |---|---|
 | 聖誕老公公 | AI 分析師 |
-| 主煙囪 | 原始資料的分析，在主 disk 上跑 |
+| 第一根煙囪（主煙囪） | 原始資料的分析，在主 disk 上跑 |
 | 其他每根煙囪 | 一條不同的分析路線，也就是一個 Archil branch |
 | 禮物 🎁 | 這條路線的結論和主路線相同 |
 | 煤炭 🪨 | 這條路線的結論改變了（方向或顯著性不同），值得再檢查 |
@@ -82,14 +82,14 @@
 
 | 層 | 內容 |
 |---|---|
-| 介面 | `app.py`（Streamlit）、`santa/scene.py`（SVG/CSS 動畫）、`santa/job.py`（背景執行與進度） |
+| 介面 | `app.py`（Streamlit）、`santa/scene.py`（SVG/CSS 動畫）、`santa/story.py`（章節和旁白）、`santa/report.py`（最後的總結）、`santa/job.py`（背景執行與進度） |
 | 流程 | `santa/sleigh.py`：規劃煙囪、建 checkpoint 和 branch、平行執行、彙整與快取 |
 | 分岔與判定 | `santa/forks.py`：找分岔點、挑選煙囪、判定禮物或煤炭 |
 | 單次分析 | `santa/engine.py`：寫程式 → 執行 → 修錯 → 結果 |
 | LLM | `santa/llm.py`：Gemini 免費方案；模型塞車時自動換成其他 Flash 模型 |
 | 儲存與執行 | `santa/archil_client.py`：Archil Python SDK |
 | 資料與 demo | `data/`（CSV）、`demo/`（存好的結果）、`scripts/`（重建資料、命令列工具） |
-| 測試 | `tests/`（30 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
+| 測試 | `tests/`（34 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
 | 文件 | `README.md`、`docs/video_script.md`（含 X 貼文草稿）、`docs/chimneys.gif`、`docs/screenshot.png` |
 
 **用到的 Archil 功能**
@@ -101,6 +101,17 @@
 
 **介面與動畫**
 
+- **結果頁是一個連貫的故事**，上方有固定的章節列可以直接跳：
+  1. 🎅 The wish：問題和資料
+  2. 🏠 The first chimney：原始資料的答案、數字和圖
+  3. 🔭 Scouting the rooftops：找到哪些選擇、理由、哪些有走（規則或 ✨ AI 提議）
+  4. 🎁 Down the chimneys：火爐動畫和每根煙囪的答案
+  5. ⛏ Digging deeper：從煤炭往下挖（沒挖過就不顯示這章）
+  6. 🛷 The sleigh route：Archil 的 checkpoint 和 branch 樹狀圖
+  7. 🎄 Santa's report：總結
+
+  每章開頭有一句旁白串起來；問題是中文時，標題和旁白也用中文。旁白是固定句型，不呼叫 AI。
+- **錄影模式**：設定環境變數 `DEMO_ONLY=1`，只顯示存好的 demo，會呼叫 API 的按鈕都按不下去。
 - **煙囪火爐動畫**（約 7 秒）：雪橇丟下東西 → 掉進火爐 → 禮物發光，或是煤炭讓爐火熄滅、冒煙。
 - **等待動畫**：實際執行時，Santa 卡在煙囪裡，卡得越深代表越接近完成，下方顯示目前步驟。失敗的煙囪會標示 Stuck，其他煙囪照常繼續。
 - **Preview the wait**：用大約 20 秒演一遍等待動畫，不呼叫 Gemini 或 Archil，錄影專用。

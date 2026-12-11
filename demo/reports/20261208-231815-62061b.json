@@ -69,5 +69,10 @@
     "total": 2,
     "percent": 50
   },
-  "note": "A famous real case: Bickel, Hammel & O'Connell, Science, 1975. These are the six largest departments."
+  "note": "A famous real case: Bickel, Hammel & O'Connell, Science, 1975. These are the six largest departments.",
+  "data": {
+    "file": "berkeley_1973.csv",
+    "rows": 4526,
+    "columns": 3
+  }
 }

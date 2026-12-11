@@ -4,40 +4,47 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 錄影前準備
 
-1. 在 PowerShell 執行 `cd D:\santas-forks; .venv\Scripts\streamlit run app.py`，打開 http://localhost:8501
-2. 瀏覽器按 F11 全螢幕，視窗至少 1440 像素寬，確認四個煙囪排成一列
-3. 錄影時只點左邊存好的結果，**不要按 Scout、Send 或 Dig deeper**（往下挖的結果已經存好，往下捲就看得到），Gemini 塞車會卡住
-   想錄 Santa 卡在煙囪的等待動畫，就在存好的結果頁按左邊的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
+1. 在 PowerShell 執行下面兩行，打開 http://localhost:8501。第一行是錄影模式：只顯示 6 個存好的 demo，而且 Scout、Send、Dig deeper 都按不下去，不會誤觸
+
+   ```powershell
+   $env:DEMO_ONLY = "1"
+   cd D:\santas-forks; .venv\Scripts\streamlit run app.py
+   ```
+
+   錄完要恢復平常模式，先執行 `Remove-Item Env:DEMO_ONLY` 再重開
+2. 瀏覽器按 F11 全螢幕，用 1920×1080 錄，每一章剛好約一個畫面
+3. 換章節時**點上方的章節列**（1. The wish … 7. Santa's report），畫面會直接跳到那一章，不用慢慢捲
+   想錄 Santa 卡在煙囪的等待動畫，就按左邊的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
 4. 不要錄到 `.env`、終端機或 API key 的頁面
 5. 先練一次計時，超過 3 分鐘就刪掉標了「可刪」的句子
 
 ## 1. The problem (0:00–0:24)
 
-**畫面：** 停在第一個結果（足球紅牌）最上方，滑鼠不動。
+**畫面：** 第 1 章「🎅 The wish」，停在第一個結果（足球紅牌）最上方。說到 twenty 和 nine 時，指問題卡片最後一行「20 found a link; 9 found no clear one」。
 
 > Twenty-nine research teams got the same soccer data and the same question. Are referees more likely to give red cards to dark-skinned players? Twenty teams found a link. Nine found no clear one. Same data. So when an AI gives you one confident answer, which team did you get?
 
 中文：29 組研究團隊拿到同一份足球資料、同一個問題：裁判是不是比較容易給深膚色球員紅牌？20 組說有關聯，9 組說看不出來。資料一樣。所以當 AI 給你一個很有自信的答案，你拿到的是哪一組的？
 
-## 2. The idea (0:24–0:48)
+## 2. The first chimney and the rooftops (0:24–0:48)
 
-**畫面：** 說「This is Santa's Forks」時按 **↻ Replay**（約 7 秒）。說到 coal 時指冒煙的火爐。
+**畫面：** 點第 2 章「🏠 The first chimney」，指 +0.243。說到「from the roof」時點第 3 章「🔭 Scouting the rooftops」，再指「✨ AI-proposed」標籤。
 
-> This is Santa's Forks. Santa is the analyst, and every choice in the analysis is a chimney. He goes down all of them. Same answer as the main one? You get a gift. If the answer changes, you get a lump of coal.
+> This is Santa's Forks. Santa is the analyst, and every choice in the analysis is a chimney. The first one says yes, there's a link. A quick answer would stop here. But from the roof, Santa spots eight more choices a careful analyst could make. Two of them were the AI's own idea.
 
-中文：這是 Santa's Forks。聖誕老公公是分析師，分析中的每個選擇是一個煙囪，他每個都爬。答案跟主煙囪一樣就拿到禮物，答案變了就拿到煤炭。
+中文：這是 Santa's Forks。聖誕老公公是分析師，分析中的每個選擇是一根煙囪。第一根說：有關聯。只想快點要答案的人會停在這裡。但從屋頂上，聖誕老公公看到另外 8 個謹慎的分析師也可能做的選擇，其中 2 個是 AI 自己提議的。
 
-## 3. The red cards (0:48–1:10)
+## 3. Down the chimneys (0:48–1:10)
 
-**畫面：** 往下捲到四個煙囪的數字，依序指 Main、Control for position、Control for physical traits 上的「✨ AI-proposed」、Control for league。
+**畫面：** 點第 4 章「🎁 Down the chimneys」，馬上按 **↻ Replay**（約 7 秒）。接著依序指 Control for position、Control for physical traits、Control for league。
 
-> Here's that soccer data. The main chimney says yes, there's a link. Compare players in the same position: still yes. The AI proposed this one, body size: still yes. But compare within the same league, and the link is no longer clear. Coal.
+> So he goes down. Same answer as the first one? You get a gift. If it changes, you get a lump of coal. Compare players in the same position: still yes. Body size, the AI's idea: still yes. But compare within the same league, and the link is no longer clear. Coal.
 
-中文：這就是那份資料。主煙囪說有關聯。比同位置的球員，還是有。這個是 AI 提議的，看體型，還是有。但比同一個聯賽的，關聯就不明顯了，拿到煤炭。
+中文：所以他爬下去。答案跟第一根一樣就拿到禮物，變了就拿到煤炭。比同位置的球員，還是有關聯。AI 提議的體型，還是有。但比同一個聯賽的，關聯就不明顯了。煤炭。
 
 ## 4. Dig deeper (1:10–1:34)
 
-**畫面：** 往下捲到「⛏ Deeper: Control for league」，按這一區的 **↻ Replay**。說到 gift 時指最右邊的禮物。
+**畫面：** 點第 5 章「⛏ Digging deeper」，按這一區的 **↻ Replay**。說到 gift 時指最右邊的禮物。
 
 > So we dig deeper. Santa starts from the coal, and tries one more choice on top of it. Position? Still coal. Counting every card? Still coal. Count the games each player played, and the link comes back. So the coal wasn't the answer. It told us where to look.
 
@@ -45,7 +52,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 5. Why Archil (1:34–2:02)
 
-**畫面：** 往下捲到「Sleigh route」，滑鼠從 checkpoint 沿著虛線移到各個 branch，再移到 Control for league 底下的三個分支。
+**畫面：** 點第 6 章「🛷 The sleigh route」，滑鼠從 checkpoint 沿著虛線移到各個 branch，再移到 Control for league 底下的三個分支。
 
 > This is where Archil comes in. We take one checkpoint of the disk, and every extra chimney becomes its own branch, with its own code and results. The paths run side by side, and none can touch another. And when you dig, that branch grows branches of its own, inheriting everything above it.
 
@@ -67,7 +74,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 7. Close (2:36–2:50)
 
-**畫面：** 捲到頁面最下方的「🎄 Santa's report」，停在粗體的那一句總結。
+**畫面：** 回到 app，點第 7 章「🎄 Santa's report」，停在粗體的那一句總結。
 
 > Santa's Forks won't tell you which answer is right. It tells you where to look before you trust one. Check your coal. Merry Christmas!
 
