@@ -106,6 +106,8 @@ After each batch we improved the app, so each new batch is new data, committed w
 
 Conclusions are written after the numbers are in. In an early test, Gemini wrote "significant positive correlation" into its script before running it, and the result was -0.43.
 
+Setup and every step in detail, in Traditional Chinese: [docs/SETUP_AND_FLOW.md](docs/SETUP_AND_FLOW.md)
+
 ## How it uses Archil
 
 | Feature | Use |
