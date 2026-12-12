@@ -102,7 +102,7 @@ After each batch we improved the app, so each new batch is new data, committed w
 5. **Branch.** One checkpoint, then one Archil branch per chimney. Where possible, a chimney runs the same script on changed data, so the choice is the only difference. The others edit the script.
 6. **Compare.** A path agrees if it has the same direction and the same significance (p < 0.05) as the first one. If there is no test, the number must be within 20%. Otherwise it is coal.
 7. **Dig deeper.** Under any chimney, up to three more choices on top of it, as branches of its branch. Each is compared with the first answer and with the chimney above.
-8. **Santa's report.** A summary at the end: the first answer, gifts and coal at each level, the choices the answer hinges on, and what digging found. It is built from the numbers alone, with no AI, and follows the question's language (English or Chinese).
+8. **Santa's report.** A summary at the end: the first answer, gifts and coal at each level, the choices the answer hinges on, and what digging found. It is built from the numbers alone, with no AI, and follows the question's language (English or Chinese). **⬇ Download report (.md)** saves the whole ride as one Markdown file, with every chimney and the branch tree.
 
 Conclusions are written after the numbers are in. In an early test, Gemini wrote "significant positive correlation" into its script before running it, and the result was -0.43.
 

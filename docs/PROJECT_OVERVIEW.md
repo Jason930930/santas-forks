@@ -89,7 +89,7 @@
 | LLM | `santa/llm.py`：Gemini 免費方案；模型塞車時自動換成其他 Flash 模型 |
 | 儲存與執行 | `santa/archil_client.py`：Archil Python SDK |
 | 資料與 demo | `data/`（CSV）、`demo/`（存好的結果）、`scripts/`（重建資料、命令列工具） |
-| 測試 | `tests/`（48 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
+| 測試 | `tests/`（52 個單元測試）、`eval/`（答案已知的考題、評分規則、結果） |
 | 文件 | `README.md`、`docs/video_script.md`（含 X 貼文草稿）、`docs/chimneys.gif`、`docs/screenshot.png` |
 
 **用到的 Archil 功能**

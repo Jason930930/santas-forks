@@ -235,7 +235,7 @@ Gemini 的免費方案可能會把內容用來改善 Google 的產品，所以**
 | 4. 🎁 Down the chimneys | 火爐動畫，以及每根煙囪的答案變了沒有 |
 | 5. ⛏ Digging deeper | 往下挖的結果。沒挖過就沒有這章 |
 | 6. 🛷 The sleigh route | checkpoint、branch 和子 branch 的樹狀圖，以及各自新增的檔案 |
-| 7. 🎄 Santa's report | 總結：答案取決於哪個選擇、往下挖發現什麼 |
+| 7. 🎄 Santa's report | 總結：答案取決於哪個選擇、往下挖發現什麼。**⬇ Download report (.md)** 可以把整趟結果存成一個 Markdown 檔，不呼叫任何 API |
 
 問題是中文時，章節標題、旁白和總結也用中文。旁白和總結都是固定句型加上存好的數字，不呼叫 AI。
 

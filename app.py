@@ -258,6 +258,9 @@ def santa_report(report, w):
     rows = "".join(f"<tr><th>{escape(h)}</th><td>{escape(t)}</td></tr>" for h, t in r["lines"])
     st.html(f'<div class="report"><table>{rows}</table><p class="bottom">{escape(r["bottom"])}</p>'
             f'<p class="caveat">{escape(r["caveat"])}</p></div>')
+    st.download_button("⬇ Download report (.md)", santa_summary.markdown(report), file_name=f"santas-report-{report['run_id']}.md",
+                       mime="text/markdown", key=f"md-{report['run_id']}", on_click="ignore",
+                       help="The whole ride as one Markdown file, from the saved results. No AI or API is used.")
 
 
 def dig_button(report, p):
