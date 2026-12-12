@@ -8,7 +8,7 @@ Built for the Archil Holiday Hackathon.
 
 **How you use it:** upload a CSV → ask a question → see which choices flip the answer → download Santa's report.
 
-The six saved demos open without any keys (Python 3.12, Windows):
+The eight saved demos open without any keys (Python 3.12, Windows):
 
 ```powershell
 python -m venv .venv
@@ -173,5 +173,9 @@ Tests:
 Berkeley: Bickel, P. J., Hammel, E. A., & O'Connell, J. W. (1975). *Science, 187*, 398–404. The counts are R's `UCBAdmissions`.
 
 [College Scorecard](https://collegescorecard.ed.gov/data/), US Department of Education, updated November 2, 2026. It is public data; its data.gov listings variously name CC0 and CC BY. `scripts/build_scorecard.py` rebuilds our file: open main campuses that mainly award bachelor's degrees. Each row is a college, so the results describe colleges, not individual graduates. Earnings are the median ten years after entry, for former students who are working. Cost is the published annual cost, before financial aid.
+
+[SBA 7(a) FOIA loan data](https://data.sba.gov/dataset/7a-504-foia), US Small Business Administration, as of September 30, 2026 (US public domain). `scripts/build_sba.py` rebuilds our file: 20,000 loans approved in FY2010–FY2019 that were paid in full or charged off, sampled with a fixed seed. Loans still being repaid are left out, and so are all borrower and bank names and addresses.
+
+[HMDA 2025](https://ffiec.cfpb.gov/data-browser/), Oregon, from the CFPB's HMDA Data Browser (US public domain). `scripts/build_hmda.py` rebuilds our file: 20,000 first-lien home purchase applications that were approved or denied. We leave out census tract, race, ethnicity, sex and age, and name only the 10 biggest lenders, by their public LEI code.
 
 `data/sample.csv` is 12 made-up students, for a quick tour.

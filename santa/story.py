@@ -9,6 +9,8 @@ SOURCES = {  # file in data/: (name, where it is from)
     "college_scorecard_demo.csv": ("US colleges", "College Scorecard, US Department of Education. One row per college."),
     "berkeley_1973.csv": ("Berkeley, 1973", "Bickel, Hammel & O'Connell, 1975. One row per applicant."),
     "sample.csv": ("12 made-up students", "Invented for a quick tour. One row per student."),
+    "sba_7a_sample.csv": ("SBA small business loans", "SBA 7(a) FOIA data, FY2010-FY2019, US public domain. One row per loan that was paid in full or charged off; 20,000 sampled, names and addresses removed."),
+    "hmda_sample.csv": ("Oregon mortgage applications", "HMDA 2025 public data (CFPB), US public domain. One row per home purchase application, approved or denied; 20,000 sampled, no race, sex or age."),
 }
 
 WORDS = {

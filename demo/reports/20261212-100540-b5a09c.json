@@ -1,0 +1,397 @@
+{
+  "run_id": "20261212-100540-b5a09c",
+  "question": "Do SBA loans with higher interest rates get charged off more often?",
+  "checkpoint": "cp-20261212-100540-b5a09c",
+  "baseline": {
+    "run_id": "20261212-100540-b5a09c",
+    "question": "Do SBA loans with higher interest rates get charged off more often?",
+    "csv_key": "data/5f6b46b5e8d4a5b9.csv",
+    "result": {
+      "metric_name": "logistic slope of interest rate",
+      "metric_value": 0.23193092492632209,
+      "metric_kind": "slope",
+      "p_value": 4.710174550946314e-55,
+      "n": 20000,
+      "assumptions": [
+        "Univariate logistic regression of charge-off status on interest rate",
+        "Rows with missing interest_rate or charged_off were dropped"
+      ],
+      "conclusion": "Yes, SBA loans with higher interest rates are positively associated with being charged off more often, with a statistically significant logistic slope of 0.2319."
+    },
+    "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use only required columns and drop rows with missing values in them\n    needed_cols = [\"interest_rate\", \"charged_off\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit univariate logistic regression: charged_off ~ interest_rate\n    X = sm.add_constant(clean_df[\"interest_rate\"])\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    X_pred = sm.add_constant(x_range)\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Logistic regression curve\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Univariate logistic regression of charge-off status on interest rate\",\n            \"Rows with missing interest_rate or charged_off were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261212-100540-b5a09c/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-100540-b5a09c/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "interest_rate",
+        "label": "Drop interest_rate outliers",
+        "why": "380 rows outside 2.5 to 10.5",
+        "prep": "df = df[df['interest_rate'].isna() | df['interest_rate'].between(2.5, 10.5)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Excluding extreme rate values removes high-leverage data points that could distort the relationship.",
+      "branch": "20261212-100540-b5a09c-outliers1",
+      "branch_disk": "dsk-00000000002a1b8f",
+      "status": "ok",
+      "result": {
+        "metric_name": "logistic slope of interest rate",
+        "metric_value": 0.2532345137854789,
+        "metric_kind": "slope",
+        "p_value": 4.13689744427148e-51,
+        "n": 19620,
+        "assumptions": [
+          "Univariate logistic regression of charge-off status on interest rate",
+          "Rows with missing interest_rate or charged_off were dropped"
+        ],
+        "conclusion": "Yes, SBA loans with higher interest rates are positively associated with being charged off more often, showing a statistically significant positive logistic slope of 0.2532 across 19,620 rows."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use only required columns and drop rows with missing values in them\n    needed_cols = [\"interest_rate\", \"charged_off\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit univariate logistic regression: charged_off ~ interest_rate\n    X = sm.add_constant(clean_df[\"interest_rate\"])\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    X_pred = sm.add_constant(x_range)\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Logistic regression curve\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Univariate logistic regression of charge-off status on interest rate\",\n            \"Rows with missing interest_rate or charged_off were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-100858-1/prep.py",
+        "chimney/20261212-100858-1/input.csv",
+        "chimney/20261212-100858-1/script.py",
+        "chimney/20261212-100858-1/result.json",
+        "chimney/20261212-100858-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "loan_amount",
+        "label": "Control for loan_amount",
+        "why": "loan_amount moves with interest_rate (rank correlation -0.44)",
+        "prep": "",
+        "change": "control for the column 'loan_amount' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Strong negative correlation with interest rate makes it the primary candidate for confounding.",
+      "branch": "20261212-100540-b5a09c-confounder1",
+      "branch_disk": "dsk-00000000002a1c3c",
+      "status": "ok",
+      "result": {
+        "metric_name": "logistic slope of interest rate",
+        "metric_value": 0.2232148615506131,
+        "metric_kind": "slope",
+        "p_value": 6.656853637856176e-47,
+        "n": 20000,
+        "assumptions": [
+          "Logistic regression of charge-off status on interest rate controlling for loan_amount",
+          "Rows with missing interest_rate, charged_off, or loan_amount were dropped"
+        ],
+        "conclusion": "Yes, SBA loans with higher interest rates are positively associated with being charged off more often, with a statistically significant positive logistic slope of 0.2232."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use only required columns and drop rows with missing values in them\n    needed_cols = [\"interest_rate\", \"charged_off\", \"loan_amount\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit logistic regression controlling for loan_amount: charged_off ~ interest_rate + loan_amount\n    X = sm.add_constant(clean_df[[\"interest_rate\", \"loan_amount\"]])\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve at mean loan amount\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    X_pred = pd.DataFrame(\n        {\n            \"interest_rate\": x_range,\n            \"loan_amount\": clean_df[\"loan_amount\"].mean(),\n        }\n    )\n    X_pred = sm.add_constant(X_pred, has_constant=\"add\")\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Logistic curve (mean loan amount)\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate (Controlling for Loan Amount)\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Logistic regression of charge-off status on interest rate controlling for loan_amount\",\n            \"Rows with missing interest_rate, charged_off, or loan_amount were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-100919-1/script.py",
+        "chimney/20261212-100919-1/result.json",
+        "chimney/20261212-100919-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "program",
+        "label": "Control for program",
+        "why": "program has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'program' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Loan programs fundamentally dictate both interest rate rules and baseline charge-off risks.",
+      "branch": "20261212-100540-b5a09c-confounder4",
+      "branch_disk": "dsk-00000000002a1c3d",
+      "status": "ok",
+      "result": {
+        "metric_name": "logistic slope of interest rate",
+        "metric_value": 0.30325152307131,
+        "metric_kind": "slope",
+        "p_value": 3.8297161635511595e-70,
+        "n": 20000,
+        "assumptions": [
+          "Logistic regression of charge-off status on interest rate controlling for program as categorical dummies",
+          "Rows with missing interest_rate, charged_off, or program were dropped"
+        ],
+        "conclusion": "Yes, SBA loans with higher interest rates are positively associated with being charged off more often, with a statistically significant logistic slope of 0.3033."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use required columns and drop rows with missing values\n    needed_cols = [\"interest_rate\", \"charged_off\", \"program\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit logistic regression controlling for program\n    X = pd.get_dummies(\n        clean_df[[\"interest_rate\", \"program\"]],\n        columns=[\"program\"],\n        drop_first=True,\n        dtype=float,\n    )\n    X = sm.add_constant(X)\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve at mean program controls\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    X_pred = pd.DataFrame(index=range(len(x_range)))\n    X_pred[\"const\"] = 1.0\n    X_pred[\"interest_rate\"] = x_range\n    for col in X.columns:\n        if col not in [\"const\", \"interest_rate\"]:\n            X_pred[col] = float(X[col].mean())\n    X_pred = X_pred[X.columns]\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Fitted curve (at mean program)\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate (Controlling for Program)\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Logistic regression of charge-off status on interest rate controlling for program as categorical dummies\",\n            \"Rows with missing interest_rate, charged_off, or program were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-100934-1/script.py",
+        "chimney/20261212-100934-1/result.json",
+        "chimney/20261212-100934-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "term_months",
+        "label": "Control for loan term",
+        "why": "Longer loan terms alter debt service obligations and increase the cumulative time a borrower is exposed to default.",
+        "prep": "",
+        "change": "Include term_months as a covariate in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Longer loan terms alter debt service obligations and increase the cumulative time a borrower is exposed to default.",
+      "branch": "20261212-100540-b5a09c-ai1",
+      "branch_disk": "dsk-00000000002a1bd6",
+      "status": "ok",
+      "result": {
+        "metric_name": "logistic slope of interest rate",
+        "metric_value": 0.19010549683917805,
+        "metric_kind": "slope",
+        "p_value": 6.392702031472137e-36,
+        "n": 20000,
+        "assumptions": [
+          "Logistic regression of charge-off status on interest rate controlling for term_months",
+          "Rows with missing interest_rate, charged_off, or term_months were dropped"
+        ],
+        "conclusion": "Yes, higher interest rates are positively associated with SBA loans being charged off more often, showing a statistically significant logistic slope of 0.1901."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use only required columns and drop rows with missing values in them\n    needed_cols = [\"interest_rate\", \"charged_off\", \"term_months\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit logistic regression: charged_off ~ interest_rate + term_months\n    X = sm.add_constant(clean_df[[\"interest_rate\", \"term_months\"]])\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    X_pred = pd.DataFrame(\n        {\n            \"const\": 1.0,\n            \"interest_rate\": x_range,\n            \"term_months\": clean_df[\"term_months\"].mean(),\n        }\n    )\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Logistic regression curve (at mean term)\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Logistic regression of charge-off status on interest rate controlling for term_months\",\n            \"Rows with missing interest_rate, charged_off, or term_months were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-100941-2/script.py",
+        "chimney/20261212-100941-2/result.json",
+        "chimney/20261212-100941-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "approval_year",
+        "label": "Control for approval year",
+        "why": "Prevailing market interest rates and macroeconomic default risk fluctuate substantially across loan origination cohorts.",
+        "prep": "",
+        "change": "Add approval_year indicator variables as covariates in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Prevailing market interest rates and macroeconomic default risk fluctuate substantially across loan origination cohorts.",
+      "branch": "20261212-100540-b5a09c-ai2",
+      "branch_disk": "dsk-00000000002a1c46",
+      "status": "ok",
+      "result": {
+        "metric_name": "logistic slope of interest rate",
+        "metric_value": 0.23590998762802942,
+        "metric_kind": "slope",
+        "p_value": 1.0289834544414425e-48,
+        "n": 20000,
+        "assumptions": [
+          "Logistic regression of charge-off status on interest rate controlling for approval_year indicator variables",
+          "Rows with missing interest_rate, charged_off, or approval_year were dropped"
+        ],
+        "conclusion": "Based on 20,000 rows, SBA loans with higher interest rates show a statistically significant positive association with being charged off, reflected by a logistic slope of 0.2359. This positive correlation indicates that loans with higher interest rates are charged off more often, though a causal link is not established."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Use only required columns and drop rows with missing values in them\n    needed_cols = [\"interest_rate\", \"charged_off\", \"approval_year\"]\n    clean_df = df.dropna(subset=needed_cols).copy()\n    n = int(len(clean_df))\n\n    # Fit logistic regression: charged_off ~ interest_rate + approval_year indicators\n    year_dummies = pd.get_dummies(\n        clean_df[\"approval_year\"], drop_first=True, dtype=float, prefix=\"year\"\n    )\n    X = sm.add_constant(\n        pd.concat([clean_df[[\"interest_rate\"]], year_dummies], axis=1)\n    )\n    y = clean_df[\"charged_off\"]\n\n    logit_model = sm.Logit(y, X).fit(disp=False)\n\n    slope = float(logit_model.params[\"interest_rate\"])\n    p_val = float(logit_model.pvalues[\"interest_rate\"])\n\n    # Prepare visualization: binned empirical rates and fitted logistic curve\n    clean_df[\"rate_bin\"] = pd.qcut(\n        clean_df[\"interest_rate\"], q=10, duplicates=\"drop\"\n    )\n    binned = (\n        clean_df.groupby(\"rate_bin\", observed=False)\n        .agg(\n            mean_rate=(\"interest_rate\", \"mean\"),\n            charge_off_rate=(\"charged_off\", \"mean\"),\n        )\n        .reset_index()\n    )\n\n    x_range = np.linspace(\n        clean_df[\"interest_rate\"].min(), clean_df[\"interest_rate\"].max(), 200\n    )\n    pred_df = pd.DataFrame({\"const\": 1.0, \"interest_rate\": x_range})\n    for col in year_dummies.columns:\n        pred_df[col] = float(year_dummies[col].mean())\n    X_pred = pred_df[X.columns]\n    y_pred = logit_model.predict(X_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        binned[\"mean_rate\"],\n        binned[\"charge_off_rate\"],\n        color=\"#1f77b4\",\n        s=60,\n        zorder=3,\n        label=\"Observed rate (deciles)\",\n    )\n    ax.plot(\n        x_range,\n        y_pred,\n        color=\"#d62728\",\n        linewidth=2,\n        label=\"Logistic regression curve (at mean year covariates)\",\n        zorder=2,\n    )\n\n    ax.set_xlabel(\"Interest Rate (%)\")\n    ax.set_ylabel(\"Charge-Off Probability\")\n    ax.set_title(\"SBA Loan Charge-Off Probability vs. Interest Rate (Controlling for Year)\")\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=150)\n    plt.close(fig)\n\n    results = {\n        \"metric_name\": \"logistic slope of interest rate\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": n,\n        \"assumptions\": [\n            \"Logistic regression of charge-off status on interest rate controlling for approval_year indicator variables\",\n            \"Rows with missing interest_rate, charged_off, or approval_year were dropped\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(results, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(results, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101115-2/script.py",
+        "chimney/20261212-101115-2/result.json",
+        "chimney/20261212-101115-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 6,
+    "total": 6,
+    "percent": 100
+  },
+  "data": {
+    "file": "sba_7a_sample.csv",
+    "rows": 20000,
+    "columns": 14
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "interest_rate",
+        "label": "Drop interest_rate outliers",
+        "why": "380 rows outside 2.5 to 10.5",
+        "prep": "df = df[df['interest_rate'].isna() | df['interest_rate'].between(2.5, 10.5)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Excluding extreme rate values removes high-leverage data points that could distort the relationship.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "loan_amount",
+        "label": "Control for loan_amount",
+        "why": "loan_amount moves with interest_rate (rank correlation -0.44)",
+        "prep": "",
+        "change": "control for the column 'loan_amount' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Strong negative correlation with interest rate makes it the primary candidate for confounding.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "fixed_rate",
+        "label": "Control for fixed_rate",
+        "why": "fixed_rate has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'fixed_rate' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "fixed_rate has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "revolver",
+        "label": "Control for revolver",
+        "why": "revolver has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'revolver' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "revolver has 2 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "program",
+        "label": "Control for program",
+        "why": "program has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'program' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Loan programs fundamentally dictate both interest rate rules and baseline charge-off risks.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder5",
+        "kind": "confounder",
+        "column": "business_type",
+        "label": "Control for business_type",
+        "why": "business_type has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'business_type' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "business_type has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder6",
+        "kind": "confounder",
+        "column": "business_age",
+        "label": "Control for business_age",
+        "why": "business_age has 7 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'business_age' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "business_age has 7 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "interest_rate",
+        "label": "Cap interest_rate outliers",
+        "why": "Pull 380 extreme values in to the edge instead of dropping them",
+        "prep": "df['interest_rate'] = df['interest_rate'].clip(2.5, 10.5)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 380 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "program",
+        "label": "Leave out express",
+        "why": "The biggest group in program: does the answer hold without it?",
+        "prep": "df = df[df['program'] != 'express']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in program: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset2",
+        "kind": "subset",
+        "column": "business_age",
+        "label": "Leave out 5 years or more",
+        "why": "The biggest group in business_age: does the answer hold without it?",
+        "prep": "df = df[df['business_age'] != '5 years or more']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in business_age: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "term_months",
+        "label": "Control for loan term",
+        "why": "Longer loan terms alter debt service obligations and increase the cumulative time a borrower is exposed to default.",
+        "prep": "",
+        "change": "Include term_months as a covariate in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Longer loan terms alter debt service obligations and increase the cumulative time a borrower is exposed to default.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "approval_year",
+        "label": "Control for approval year",
+        "why": "Prevailing market interest rates and macroeconomic default risk fluctuate substantially across loan origination cohorts.",
+        "prep": "",
+        "change": "Add approval_year indicator variables as covariates in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Prevailing market interest rates and macroeconomic default risk fluctuate substantially across loan origination cohorts.",
+      "picked": false
+    }
+  ],
+  "note": "In this sample, 4.1% of loans at 5.5% interest or less were charged off, against 12.8% of loans above 7.5%."
+}

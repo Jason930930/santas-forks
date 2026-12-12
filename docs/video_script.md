@@ -4,7 +4,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 錄影前準備
 
-1. 在 PowerShell 執行下面兩行，打開 http://localhost:8501。第一行是錄影模式：只顯示 6 個存好的 demo，而且 Scout、Send、Dig deeper 都按不下去，不會誤觸
+1. 在 PowerShell 執行下面兩行，打開 http://localhost:8501。第一行是錄影模式：只顯示 8 個存好的 demo，而且 Scout、Send、Dig deeper 都按不下去，不會誤觸
 
    ```powershell
    $env:DEMO_ONLY = "1"

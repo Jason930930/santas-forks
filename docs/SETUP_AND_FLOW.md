@@ -214,9 +214,9 @@ Gemini 的免費方案可能會把內容用來改善 Google 的產品，所以**
 | `santa/story.py` | 章節名稱、旁白、資料來源說明（英文和中文） |
 | `santa/scene.py` | 火爐動畫和等待動畫 |
 | `santa/report.py` | 最後的 Santa's report |
-| `data/` | 範例資料：紅牌、大學、12 位虛構學生 |
-| `demo/` | 6 個存好的 demo；標題和順序在 `demo/order.json` |
-| `scripts/` | smoke test、命令列執行、重建紅牌和大學資料 |
+| `data/` | 範例資料：紅牌、大學、SBA 貸款、HMDA 房貸、12 位虛構學生 |
+| `demo/` | 8 個存好的 demo；標題和順序在 `demo/order.json` |
+| `scripts/` | smoke test、命令列執行、重建紅牌、大學、SBA、HMDA 資料 |
 | `eval/` | 答案已知的考題、評分程式、結果 |
 | `tests/` | 單元測試 |
 | `docs/` | 說明文件、影片腳本、截圖和動畫 |
@@ -251,7 +251,7 @@ Gemini 的免費方案可能會把內容用來改善 Google 的產品，所以**
 
 ## 6. 錄影模式和存好的 demo
 
-6 個 demo 存在 `demo/`，跟著 git 一起走，打開時不需要 key，也不會呼叫 API。
+8 個 demo 存在 `demo/`，跟著 git 一起走，打開時不需要 key，也不會呼叫 API。
 
 錄影時用錄影模式，執行下面兩行：
 
@@ -267,7 +267,7 @@ $env:DEMO_ONLY = "1"
 |---|---|
 | 不會顯示 | Your rides，以及你在本機對 demo 做的 Dig deeper |
 | 不能按 | Scout the chimneys、⛏ Dig deeper |
-| 照常可用 | 6 個 demo、章節列、Replay、Preview the wait |
+| 照常可用 | 8 個 demo、章節列、Replay、Preview the wait |
 
 側欄下方會顯示「🎬 Recording mode: saved stories only.」。要恢復平常模式，先執行下面這行再重新啟動：
 

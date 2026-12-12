@@ -1,0 +1,355 @@
+{
+  "run_id": "20261212-101152-d9c791",
+  "question": "Do applicants with higher income get denied less often?",
+  "checkpoint": "cp-20261212-101152-d9c791",
+  "baseline": {
+    "run_id": "20261212-101152-d9c791",
+    "question": "Do applicants with higher income get denied less often?",
+    "csv_key": "data/f0028c3f7372fdd9.csv",
+    "result": {
+      "metric_name": "income slope on denial log-odds",
+      "metric_value": -0.005068369828767686,
+      "metric_kind": "slope",
+      "p_value": 4.139914880893156e-45,
+      "n": 19352,
+      "assumptions": [
+        "Dropped rows missing income",
+        "Modeled denial status using univariate logistic regression on income"
+      ],
+      "conclusion": "Yes, higher income is associated with lower denial log-odds, showing a statistically significant negative income slope on denial log-odds of -0.005068 (p < 0.001) across 19352 rows used."
+    },
+    "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Use univariate logistic regression of denied on income.\n    needed_cols = [\"income\", \"denied\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression\n    model = smf.logit(\"denied ~ income\", data=clean_df).fit(disp=False)\n    slope = float(model.params[\"income\"])\n    p_val = float(model.pvalues[\"income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n    pred_df = pd.DataFrame({\"income\": x_vals})\n    y_pred = model.predict(pred_df)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted logistic curve\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\"Denial Rate vs. Applicant Income\", fontsize=13)\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"income slope on denial log-odds\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped rows missing income\",\n            \"Modeled denial status using univariate logistic regression on income\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261212-101152-d9c791/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-101152-d9c791/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "income",
+        "label": "Drop income outliers",
+        "why": "1388 rows outside -59.5 to 328.5",
+        "prep": "df = df[df['income'].isna() | df['income'].between(-59.5, 328.5)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Removing extreme income values can significantly alter overall regression estimates.",
+      "branch": "20261212-101152-d9c791-outliers1",
+      "branch_disk": "dsk-00000000002a1cf5",
+      "status": "ok",
+      "result": {
+        "metric_name": "income slope on denial log-odds",
+        "metric_value": -0.012563497904911927,
+        "metric_kind": "slope",
+        "p_value": 2.6135673751092284e-116,
+        "n": 17964,
+        "assumptions": [
+          "Dropped rows missing income",
+          "Modeled denial status using univariate logistic regression on income"
+        ],
+        "conclusion": "Yes, based on 17,964 rows, higher income is associated with being denied less often, with a statistically significant income slope on denial log-odds of -0.01256. The negative direction of this value indicates that higher income corresponds to a decrease in the log-odds of denial."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Use univariate logistic regression of denied on income.\n    needed_cols = [\"income\", \"denied\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression\n    model = smf.logit(\"denied ~ income\", data=clean_df).fit(disp=False)\n    slope = float(model.params[\"income\"])\n    p_val = float(model.pvalues[\"income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n    pred_df = pd.DataFrame({\"income\": x_vals})\n    y_pred = model.predict(pred_df)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted logistic curve\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\"Denial Rate vs. Applicant Income\", fontsize=13)\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"income slope on denial log-odds\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped rows missing income\",\n            \"Modeled denial status using univariate logistic regression on income\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101357-1/prep.py",
+        "chimney/20261212-101357-1/input.csv",
+        "chimney/20261212-101357-1/script.py",
+        "chimney/20261212-101357-1/result.json",
+        "chimney/20261212-101357-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "debt_to_income",
+        "label": "Control for debt_to_income",
+        "why": "debt_to_income moves with income (rank correlation -0.37)",
+        "prep": "",
+        "change": "control for the column 'debt_to_income' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Debt-to-income directly determines loan denials and strongly correlates with income.",
+      "branch": "20261212-101152-d9c791-confounder1",
+      "branch_disk": "dsk-00000000002a1cf6",
+      "status": "ok",
+      "result": {
+        "metric_name": "income slope on denial log-odds",
+        "metric_value": -0.0012111480269099155,
+        "metric_kind": "slope",
+        "p_value": 0.0002647570235944985,
+        "n": 18946,
+        "assumptions": [
+          "Dropped rows missing income, denied, or debt_to_income",
+          "Modeled denial using logistic regression controlling for debt_to_income"
+        ],
+        "conclusion": "Yes, higher applicant income is associated with being denied less often, as indicated by a statistically significant negative income slope on denial log-odds of -0.001211 based on 18946 rows (p < 0.001)."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Control for debt_to_income using multivariable logistic regression.\n    needed_cols = [\"income\", \"denied\", \"debt_to_income\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n    clean_df[\"debt_to_income\"] = clean_df[\"debt_to_income\"].astype(float)\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression controlling for debt_to_income\n    model = smf.logit(\"denied ~ income + debt_to_income\", data=clean_df).fit(\n        disp=False\n    )\n    slope = float(model.params[\"income\"])\n    p_val = float(model.pvalues[\"income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n    mean_dti = float(clean_df[\"debt_to_income\"].mean())\n    pred_df = pd.DataFrame({\"income\": x_vals, \"debt_to_income\": mean_dti})\n    y_pred = model.predict(pred_df)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted curve (at mean DTI)\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\"Denial Rate vs. Income (Controlled for DTI)\", fontsize=13)\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"income slope on denial log-odds\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped rows missing income, denied, or debt_to_income\",\n            \"Modeled denial using logistic regression controlling for debt_to_income\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101409-1/script.py",
+        "chimney/20261212-101409-1/result.json",
+        "chimney/20261212-101409-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "loan_amount",
+        "label": "Control for loan_amount",
+        "why": "loan_amount moves with income (rank correlation +0.65)",
+        "prep": "",
+        "change": "control for the column 'loan_amount' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Loan amount has a strong positive correlation (+0.65) with income.",
+      "branch": "20261212-101152-d9c791-confounder2",
+      "branch_disk": "dsk-00000000002a1d49",
+      "status": "ok",
+      "result": {
+        "metric_name": "income slope on denial log-odds",
+        "metric_value": -0.0027286942794634427,
+        "metric_kind": "slope",
+        "p_value": 4.591989360246711e-12,
+        "n": 19352,
+        "assumptions": [
+          "Dropped rows missing income or loan_amount",
+          "Modeled denial status using logistic regression on income controlling for loan_amount"
+        ],
+        "conclusion": "Yes, applicants with higher income get denied less often, as shown by a statistically significant negative income slope on denial log-odds of -0.002729 across 19,352 rows (p < 0.001). This negative association indicates that higher income correlates with lower denial rates, though it does not prove causation."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Control for loan_amount using logistic regression.\n    needed_cols = [\"income\", \"denied\", \"loan_amount\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n    clean_df[\"loan_amount\"] = clean_df[\"loan_amount\"].astype(float)\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression controlling for loan_amount\n    model = smf.logit(\"denied ~ income + loan_amount\", data=clean_df).fit(\n        disp=False\n    )\n    slope = float(model.params[\"income\"])\n    p_val = float(model.pvalues[\"income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n    pred_df = pd.DataFrame(\n        {\n            \"income\": x_vals,\n            \"loan_amount\": clean_df[\"loan_amount\"].median(),\n        }\n    )\n    y_pred = model.predict(pred_df)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted logistic curve (median loan)\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\n        \"Denial Rate vs. Applicant Income (Controlling for Loan Amount)\",\n        fontsize=13,\n    )\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"income slope on denial log-odds\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped rows missing income or loan_amount\",\n            \"Modeled denial status using logistic regression on income controlling for loan_amount\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101441-1/script.py",
+        "chimney/20261212-101441-1/result.json",
+        "chimney/20261212-101441-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "income",
+        "label": "Log-transform applicant income",
+        "why": "Income distributions are heavily right-skewed, so underwriting evaluates proportionate capacity rather than linear dollar increments.",
+        "prep": "",
+        "change": "Use the natural logarithm of income instead of raw income in the logistic regression model.",
+        "risk": "scale"
+      },
+      "reason": "Income distributions are heavily right-skewed, so underwriting evaluates proportionate capacity rather than linear dollar increments.",
+      "branch": "20261212-101152-d9c791-ai1",
+      "branch_disk": "dsk-00000000002a1cf7",
+      "status": "ok",
+      "result": {
+        "metric_name": "log income slope on denial",
+        "metric_value": -1.036779484113398,
+        "metric_kind": "slope",
+        "p_value": 2.3505711683848227e-124,
+        "n": 19241,
+        "assumptions": [
+          "Dropped missing or non-positive income rows",
+          "Modeled denial status using univariate logistic regression on log of income"
+        ],
+        "conclusion": "Yes, applicants with higher income are associated with being denied less often, as indicated by a statistically significant negative slope of -1.037 for log income on denial."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Use univariate logistic regression of denied on log(income).\n    needed_cols = [\"income\", \"denied\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n\n    # Filter out non-positive income for natural logarithm calculation\n    clean_df = clean_df[clean_df[\"income\"] > 0].copy()\n    clean_df[\"log_income\"] = np.log(clean_df[\"income\"])\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression model\n    model = smf.logit(\"denied ~ log_income\", data=clean_df).fit(disp=False)\n    slope = float(model.params[\"log_income\"])\n    p_val = float(model.pvalues[\"log_income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n    pred_df = pd.DataFrame({\"log_income\": np.log(x_vals)})\n    y_pred = model.predict(pred_df)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted logistic curve\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\"Denial Rate vs. Applicant Income\", fontsize=13)\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"log income slope on denial\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped missing or non-positive income rows\",\n            \"Modeled denial status using univariate logistic regression on log of income\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101410-1/script.py",
+        "chimney/20261212-101410-1/result.json",
+        "chimney/20261212-101410-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "income",
+        "label": "Control for lender fixed effects",
+        "why": "Lenders have different risk tolerances and target distinct borrower income segments across underwriting pipelines.",
+        "prep": "",
+        "change": "Include categorical lender fixed effects in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Lenders have different risk tolerances and target distinct borrower income segments across underwriting pipelines.",
+      "branch": "20261212-101152-d9c791-ai2",
+      "branch_disk": "dsk-00000000002a1cfd",
+      "status": "ok",
+      "result": {
+        "metric_name": "income slope on denial log-odds",
+        "metric_value": -0.004115943691779648,
+        "metric_kind": "slope",
+        "p_value": 5.3654697692286166e-33,
+        "n": 19352,
+        "assumptions": [
+          "Dropped rows missing income or lender",
+          "Modeled denial status using logistic regression with lender fixed effects"
+        ],
+        "conclusion": "Yes, higher income is associated with being denied less often, as shown by a statistically significant negative income slope on denial log-odds of -0.004116 across 19,352 rows. This negative value reflects a correlation between higher income and lower denial log-odds without implying causation."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nimport statsmodels.formula.api as smf\n\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    df = pd.read_csv(csv_path)\n\n    # Question: Do applicants with higher income get denied less often?\n    # Use logistic regression of denied on income with lender fixed effects.\n    needed_cols = [\"income\", \"denied\", \"lender\"]\n    clean_df = df[needed_cols].dropna().copy()\n    clean_df[\"income\"] = clean_df[\"income\"].astype(float)\n    clean_df[\"denied\"] = clean_df[\"denied\"].astype(int)\n\n    n_used = len(clean_df)\n\n    # Fit logistic regression with lender fixed effects\n    model = smf.logit(\"denied ~ income + C(lender)\", data=clean_df).fit(disp=False)\n    slope = float(model.params[\"income\"])\n    p_val = float(model.pvalues[\"income\"])\n\n    # Prepare chart: denial rate across income deciles with model fit curve\n    clean_df[\"income_decile\"] = pd.qcut(\n        clean_df[\"income\"], q=10, duplicates=\"drop\"\n    )\n    grouped = (\n        clean_df.groupby(\"income_decile\", observed=True)\n        .agg(mean_income=(\"income\", \"mean\"), denial_rate=(\"denied\", \"mean\"))\n        .reset_index()\n    )\n\n    x_vals = np.linspace(\n        clean_df[\"income\"].quantile(0.01),\n        clean_df[\"income\"].quantile(0.99),\n        200,\n    )\n\n    # Calculate marginal predicted probabilities averaged across empirical lender distribution\n    y_pred = []\n    for x in x_vals:\n        temp_df = clean_df[[\"lender\"]].copy()\n        temp_df[\"income\"] = x\n        y_pred.append(model.predict(temp_df).mean())\n    y_pred = np.array(y_pred)\n\n    fig, ax = plt.subplots(figsize=(8, 5))\n    ax.scatter(\n        grouped[\"mean_income\"],\n        grouped[\"denial_rate\"],\n        color=\"crimson\",\n        s=60,\n        zorder=3,\n        label=\"Observed by income decile\",\n    )\n    ax.plot(\n        x_vals,\n        y_pred,\n        color=\"navy\",\n        linewidth=2,\n        label=\"Fitted logistic curve (lender-adjusted)\",\n    )\n\n    ax.set_xlabel(\"Applicant Income (thousands)\", fontsize=11)\n    ax.set_ylabel(\"Denial Rate\", fontsize=11)\n    ax.set_title(\"Denial Rate vs. Applicant Income (with Lender FE)\", fontsize=13)\n    ax.grid(True, linestyle=\"--\", alpha=0.5)\n    ax.legend(frameon=True)\n    plt.tight_layout()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, dpi=300)\n    plt.close(fig)\n\n    result = {\n        \"metric_name\": \"income slope on denial log-odds\",\n        \"metric_value\": slope,\n        \"metric_kind\": \"slope\",\n        \"p_value\": p_val,\n        \"n\": int(n_used),\n        \"assumptions\": [\n            \"Dropped rows missing income or lender\",\n            \"Modeled denial status using logistic regression with lender fixed effects\",\n        ],\n    }\n\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    print(json.dumps(result, ensure_ascii=False, indent=2))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-101429-1/script.py",
+        "chimney/20261212-101429-1/result.json",
+        "chimney/20261212-101429-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 6,
+    "total": 6,
+    "percent": 100
+  },
+  "data": {
+    "file": "hmda_sample.csv",
+    "rows": 20000,
+    "columns": 10
+  },
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "income",
+        "label": "Drop income outliers",
+        "why": "1388 rows outside -59.5 to 328.5",
+        "prep": "df = df[df['income'].isna() | df['income'].between(-59.5, 328.5)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Removing extreme income values can significantly alter overall regression estimates.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "debt_to_income",
+        "label": "Control for debt_to_income",
+        "why": "debt_to_income moves with income (rank correlation -0.37)",
+        "prep": "",
+        "change": "control for the column 'debt_to_income' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Debt-to-income directly determines loan denials and strongly correlates with income.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "loan_amount",
+        "label": "Control for loan_amount",
+        "why": "loan_amount moves with income (rank correlation +0.65)",
+        "prep": "",
+        "change": "control for the column 'loan_amount' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Loan amount has a strong positive correlation (+0.65) with income.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "property_value",
+        "label": "Control for property_value",
+        "why": "property_value moves with income (rank correlation +0.64)",
+        "prep": "",
+        "change": "control for the column 'property_value' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "property_value moves with income (rank correlation +0.64)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "loan_type",
+        "label": "Control for loan_type",
+        "why": "loan_type has 4 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'loan_type' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "loan_type has 4 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder5",
+        "kind": "confounder",
+        "column": "occupancy",
+        "label": "Control for occupancy",
+        "why": "occupancy has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'occupancy' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "occupancy has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "income",
+        "label": "Cap income outliers",
+        "why": "Pull 1388 extreme values in to the edge instead of dropping them",
+        "prep": "df['income'] = df['income'].clip(-59.5, 328.5)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 1388 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "income",
+        "label": "Log-transform applicant income",
+        "why": "Income distributions are heavily right-skewed, so underwriting evaluates proportionate capacity rather than linear dollar increments.",
+        "prep": "",
+        "change": "Use the natural logarithm of income instead of raw income in the logistic regression model.",
+        "risk": "scale"
+      },
+      "reason": "Income distributions are heavily right-skewed, so underwriting evaluates proportionate capacity rather than linear dollar increments.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "income",
+        "label": "Control for lender fixed effects",
+        "why": "Lenders have different risk tolerances and target distinct borrower income segments across underwriting pipelines.",
+        "prep": "",
+        "change": "Include categorical lender fixed effects in the logistic regression model.",
+        "risk": "confounder"
+      },
+      "reason": "Lenders have different risk tolerances and target distinct borrower income segments across underwriting pipelines.",
+      "picked": false
+    }
+  ],
+  "note": "In this sample, 18.6% of applicants earning $86k a year or less were denied, against 4.7% of those earning over $183k."
+}
