@@ -167,6 +167,7 @@ Tests:
 - **p < 0.05 is a blunt line.** 0.049 and 0.051 count as different answers.
 - **The AI can be wrong.** Each chimney shows its full script so you can check it.
 - **Your data goes to Google.** Gemini gets your question, the column names, the first rows and any error messages. On the free tier, Google may use them to improve its products, so use public or anonymous data.
+- **Dropped connections are retried.** Each Archil call tries up to four times. Before making a branch or checkpoint again, it checks whether the dropped call made it already. If Archil stays unreachable, the page says so and keeps every finished chimney.
 - **Branches stay.** The Archil CLI cannot delete branches or checkpoints. Finished paths are reused, and everything created is listed in `archil_manifest.jsonl`.
 
 ## Data

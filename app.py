@@ -12,6 +12,7 @@ import streamlit as st
 from santa import forks as fk
 from santa import report as santa_summary
 from santa import scene, sleigh, story
+from santa.archil_client import ArchilUnavailable
 from santa.engine import CACHE
 from santa.job import Job, rehearse
 
@@ -298,6 +299,9 @@ def show_digs(report, w):
 def friendly(e):
     if isinstance(e, sleigh.NothingToDig):
         st.info(str(e))
+        return
+    if isinstance(e, ArchilUnavailable):
+        st.warning(f"📡 {e}")
         return
     st.error("The sleigh could not finish. If the free AI model is busy, wait a minute and try again.")
     with st.expander("Details"):

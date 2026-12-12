@@ -142,20 +142,17 @@ def send(chosen: list[dict], start: dict, main: dict, checkpoint: str, client, l
         for o in todo:
             progress(o["fork"]["id"], "branch")
         if not recorded(checkpoint):  # later rides from here reuse it
-            made = client.run(f"archil checkpoints create /mnt/archil {checkpoint}")
-            if made.exit_code:
-                raise RuntimeError(f"Could not create the checkpoint: {made.stderr or made.stdout}")
+            client.checkpoint(checkpoint)
             record(kind="checkpoint", name=checkpoint)
-        branches = {b.branch_name: b for b in client.disk.list_branches()}
+        branches = client.branches()
         info = profile(csv_text)
 
         def go(o):
             fork = fk.Fork(**o["fork"])
             entry = {"fork": o["fork"], "reason": o["reason"], "branch": f"{run_id}-{fork.id}"}
             try:
-                b = branches.get(entry["branch"])
-                if b is None:
-                    b = client.disk.create_branch(entry["branch"], checkpoint)
+                b, made = client.branch(entry["branch"], checkpoint, branches)
+                if made:
                     record(kind="branch", name=entry["branch"], disk=b.filesystem_id, checkpoint=checkpoint)
                 entry["branch_disk"] = b.filesystem_id
                 entry.update(run_path(fork, ArchilClient(b.filesystem_id), llm, start, info, progress))
