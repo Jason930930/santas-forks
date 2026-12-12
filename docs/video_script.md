@@ -62,15 +62,15 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 ## 6. Does it work? (2:02–2:36)
 
-**畫面：** 切到 GitHub README 的「Does it work?」表格，指 Batch 3 和 Batch 2 的第一欄。
+**畫面：** 切到 GitHub README 的「Does it work?」表格，指 Batch 4、3、2 的第一欄。
 
-> Does it work? In our last two test batches, we hid eleven traps, and froze the rules first. Santa's Forks warned about the right choice in ten, with no false alarms. The same AI, checking its own work, warned about six. To be fair, it got three more right. It just didn't warn you that the answer hung on a choice.
+> Does it work? In our last three test batches, we hid fifteen traps, four of them in real, published data, and froze the rules first. Santa's Forks warned about the right choice in fourteen, with no false alarms. The same AI, checking its own work, warned about nine. To be fair, it got four more right. It just didn't warn you that the answer hung on a choice.
 
-中文：有用嗎？最近兩批測試，我們先定好規則，藏了 11 個陷阱。Santa's Forks 有 10 個指出了正確的選擇，沒有誤報。同一個 AI 自我檢查，警告了 6 個。公平地說，它另外 3 題也答對，只是沒警告你答案取決於某個選擇。
+中文：有用嗎？最近三批測試，我們先定好規則，藏了 15 個陷阱，其中 4 個在真實、已發表的資料裡。Santa's Forks 有 14 個指出了正確的選擇，沒有誤報。同一個 AI 自我檢查，警告了 9 個。公平地說，它另外 4 題也答對，只是沒警告你答案取決於某個選擇。
 
 可刪：*and froze the rules first*
 
-注意：最新一批只差一題（5 比 4），不要說成「遠勝」。
+注意：最新兩批都只差一題（4 比 3、5 比 4），不要說成「遠勝」。第四批資料很有名，Gemini 可能看過。
 
 ## 7. Close (2:36–2:50)
 

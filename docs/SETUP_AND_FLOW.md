@@ -279,24 +279,24 @@ Remove-Item Env:DEMO_ONLY
 
 ## 7. 評估：怎麼知道它有用
 
-`eval/` 有三批共 28 題答案已知的考題：17 題有陷阱，11 題沒有。對手是同一個 Gemini 模型，被要求自己檢查答案。考題和評分規則在開跑前就存進 git。
+`eval/` 有四批共 36 題答案已知的考題：21 題有陷阱，15 題沒有。第四批 8 題全部是真實、已發表的資料（來源見 `eval/v4/SOURCES.md`）。對手是同一個 Gemini 模型，被要求自己檢查答案。考題和評分規則在開跑前就存進 git。
 
 | 想做什麼 | 指令 | 需要 |
 |---|---|---|
 | 重新計算雙方成績 | `.venv\Scripts\python eval\compare.py` | 不用 key |
-| 重新計算 Santa's Forks 第三批成績 | `.venv\Scripts\python eval\run_eval.py v3 --score` | 不用 key |
-| 跑 Santa's Forks 還沒有結果的考題 | `.venv\Scripts\python eval\run_eval.py v3` | 兩把 key |
-| 跑對手還沒有結果的考題 | `.venv\Scripts\python eval\self_check.py v3` | 兩把 key |
+| 重新計算 Santa's Forks 第四批成績 | `.venv\Scripts\python eval\run_eval.py v4 --score` | 不用 key |
+| 跑 Santa's Forks 還沒有結果的考題 | `.venv\Scripts\python eval\run_eval.py v4` | 兩把 key |
+| 跑對手還沒有結果的考題 | `.venv\Scripts\python eval\self_check.py v4` | 兩把 key |
 
-把 `v3` 換成 `v1` 或 `v2` 就是其他批次。已經有結果的考題不會重跑，這是為了避免跑很多次再挑最好的。
+把 `v4` 換成 `v1`、`v2` 或 `v3` 就是其他批次。已經有結果的考題不會重跑，這是為了避免跑很多次再挑最好的。
 
 | 結果 | 位置 |
 |---|---|
 | 雙方比較 | [eval/comparison.md](../eval/comparison.md) |
-| 每根煙囪的細節 | [第一批](../eval/results.md)、[第二批](../eval/v2/results.md)、[第三批](../eval/v3/results.md) |
+| 每根煙囪的細節 | [第一批](../eval/results.md)、[第二批](../eval/v2/results.md)、[第三批](../eval/v3/results.md)、[第四批](../eval/v4/results.md) |
 | 原始輸出 | 各批的 `runs/`（Santa's Forks）和 `self_check/`（對手） |
 
-第三批是目前的版本：Santa's Forks 指出 5 題陷阱中的 5 題，對手 4 題，雙方都沒有誤報。只差一題，可能是運氣。考題也少，而且 28 題中有 27 題是我們自己造的資料。
+目前的版本考了第三、四批。第四批是真實資料：Santa's Forks 指出 4 題陷阱中的 4 題，對手 3 題；第三批是 5 比 4。雙方都沒有誤報。每批都只差一題，可能是運氣。36 題中有 27 題是我們自己造的資料；第四批的資料很有名，Gemini 可能看過，這對對手比較有利。
 
 ## 8. 已知限制
 

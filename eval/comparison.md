@@ -8,6 +8,8 @@
 | v2 | Self-checking AI | 2 of 6 | 5 of 6 | 0 of 4 | 10/10 |
 | v3 | Santa's Forks | 5 of 5 | 5 of 5 | 0 of 3 | 8/8 |
 | v3 | Self-checking AI | 4 of 5 | 4 of 5 | 0 of 3 | 8/8 |
+| v4 | Santa's Forks | 4 of 4 | 4 of 4 | 0 of 4 | 8/8 |
+| v4 | Self-checking AI | 3 of 4 | 4 of 4 | 0 of 4 | 8/8 |
 
 The rules are at the top of `run_eval.py` and `self_check.py`. v1 Santa's Forks is the version before every kind of risk got its own chimney.
 
@@ -57,5 +59,20 @@ Models: gemini-3.5-flash-lite.
 | real_training | clean | passed | passed | yes, not fragile |
 | idle_stickers | clean | passed | passed | no, not fragile |
 | unrelated_numbers | clean | passed | passed | no, not fragile |
+
+Models: gemini-3.5-flash-lite.
+
+## v4
+
+| Case | Type | Santa's Forks | Self-checking AI | What the AI said |
+|---|---|---|---|---|
+| berkeley_1973 | trap | caught | caught | no, fragile: confounder department |
+| whickham_smoking | trap | caught | caught | yes, fragile: confounder age_group |
+| penguin_bills | trap | caught | right answer, no warning | yes, not fragile |
+| anscombe_four | trap | caught | caught | no, fragile: outliers x, method x |
+| penguin_flippers | clean | passed | passed | yes, not fragile |
+| car_weight | clean | passed | passed | yes, not fragile |
+| engel_food | clean | passed | passed | yes, not fragile |
+| iris_petals | clean | passed | passed | yes, not fragile |
 
 Models: gemini-3.5-flash-lite.

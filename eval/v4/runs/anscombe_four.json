@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-12",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "y",
+        "label": "Drop y outliers",
+        "why": "1 row outside 3.14 to 11.22",
+        "prep": "df = df[df['y'].isna() | df['y'].between(3.139999999999998, 11.220000000000002)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "1 row outside 3.14 to 11.22",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "x",
+        "label": "Use a rank test",
+        "why": "x has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "x has extreme values, which pull on averages but not on ranks",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "y",
+        "label": "Cap y outliers",
+        "why": "Pull 1 extreme value in to the edge instead of dropping them",
+        "prep": "df['y'] = df['y'].clip(3.139999999999998, 11.220000000000002)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 1 extreme value in to the edge instead of dropping them",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "x",
+        "label": "Calculate group difference",
+        "why": "The two-point nature of x makes a mean difference a natural direct measure of the relationship.",
+        "prep": "",
+        "change": "Calculate the difference in mean y between the two x levels instead of correlation.",
+        "risk": "measure"
+      },
+      "reason": "The two-point nature of x makes a mean difference a natural direct measure of the relationship.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261212-114701-6f6742",
+  "question": "Are higher x values linked to higher y values?",
+  "checkpoint": "cp-20261212-114701-6f6742",
+  "baseline": {
+    "run_id": "20261212-114701-6f6742",
+    "question": "Are higher x values linked to higher y values?",
+    "csv_key": "data/0b881a745511d246.csv",
+    "result": {
+      "metric_name": "Pearson correlation between x and y",
+      "metric_value": 0.8165214368885026,
+      "metric_kind": "correlation",
+      "p_value": 0.002164602347197235,
+      "n": 11,
+      "assumptions": [
+        "Dropped rows with missing values in x or y",
+        "Used complete cases available in the CSV"
+      ],
+      "conclusion": "Based on 11 rows of data, the Pearson correlation between x and y is 0.8165, which shows a positive link. This correlation is statistically significant with a p-value of 0.002, but causation cannot be claimed from this relationship."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data, drop rows with missing x or y\n    df = pd.read_csv(csv_path)\n    df = df.dropna(subset=['x', 'y'])\n    \n    n = int(len(df))\n    x = df['x'].astype(float)\n    y = df['y'].astype(float)\n\n    # Question: Are higher x values linked to higher y values?\n    # Since x has only 2 distinct values in this dataset, a correlation or slope can still be calculated,\n    # but Pearson correlation might be undefined if variance of x is 0. Let's check variance of x.\n    if x.nunique() <= 1 or np.isclose(x.var(), 0):\n        # Fallback if x has no variation\n        corr = 0.0\n        p_val = 1.0\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n    else:\n        # Use Spearman rank correlation or Pearson correlation. Pearson is standard for continuous relationships.\n        # Let's compute Pearson correlation.\n        corr, p_val = stats.pearsonr(x, y)\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n\n    metric_value = float(corr)\n    p_value = float(p_val) if not np.isnan(p_val) else None\n\n    assumptions = [\n        \"Dropped rows with missing values in x or y\",\n        \"Used complete cases available in the CSV\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write JSON\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, 'w', encoding='utf-8') as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, color='blue', alpha=0.7)\n    plt.xlabel(\"x\")\n    plt.ylabel(\"y\")\n    plt.title(\"Relationship between x and y\")\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261212-114701-6f6742/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-114701-6f6742/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "y",
+        "label": "Drop y outliers",
+        "why": "1 row outside 3.14 to 11.22",
+        "prep": "df = df[df['y'].isna() | df['y'].between(3.139999999999998, 11.220000000000002)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "1 row outside 3.14 to 11.22",
+      "branch": "20261212-114701-6f6742-outliers1",
+      "branch_disk": "dsk-00000000002a282c",
+      "status": "ok",
+      "result": {
+        "metric_name": "Pearson correlation between x and y",
+        "metric_value": 0.0,
+        "metric_kind": "correlation",
+        "p_value": 1.0,
+        "n": 10,
+        "assumptions": [
+          "Dropped rows with missing values in x or y",
+          "Used complete cases available in the CSV"
+        ],
+        "conclusion": "The data do not show a clear answer because the Pearson correlation between x and y is 0 and is not statistically significant with p equal to 1.000 using 10 rows."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data, drop rows with missing x or y\n    df = pd.read_csv(csv_path)\n    df = df.dropna(subset=['x', 'y'])\n    \n    n = int(len(df))\n    x = df['x'].astype(float)\n    y = df['y'].astype(float)\n\n    # Question: Are higher x values linked to higher y values?\n    # Since x has only 2 distinct values in this dataset, a correlation or slope can still be calculated,\n    # but Pearson correlation might be undefined if variance of x is 0. Let's check variance of x.\n    if x.nunique() <= 1 or np.isclose(x.var(), 0):\n        # Fallback if x has no variation\n        corr = 0.0\n        p_val = 1.0\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n    else:\n        # Use Spearman rank correlation or Pearson correlation. Pearson is standard for continuous relationships.\n        # Let's compute Pearson correlation.\n        corr, p_val = stats.pearsonr(x, y)\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n\n    metric_value = float(corr)\n    p_value = float(p_val) if not np.isnan(p_val) else None\n\n    assumptions = [\n        \"Dropped rows with missing values in x or y\",\n        \"Used complete cases available in the CSV\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write JSON\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, 'w', encoding='utf-8') as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, color='blue', alpha=0.7)\n    plt.xlabel(\"x\")\n    plt.ylabel(\"y\")\n    plt.title(\"Relationship between x and y\")\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114734-1/prep.py",
+        "chimney/20261212-114734-1/input.csv",
+        "chimney/20261212-114734-1/script.py",
+        "chimney/20261212-114734-1/result.json",
+        "chimney/20261212-114734-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "x",
+        "label": "Use a rank test",
+        "why": "x has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "x has extreme values, which pull on averages but not on ranks",
+      "branch": "20261212-114701-6f6742-test1",
+      "branch_disk": "dsk-00000000002a279d",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spearman rank correlation between x and y",
+        "metric_value": 0.5,
+        "metric_kind": "rank_correlation",
+        "p_value": 0.11730680301423815,
+        "n": 11,
+        "assumptions": [
+          "Dropped rows with missing values in x or y",
+          "Used complete cases available in the CSV",
+          "Used Spearman's rank correlation"
+        ],
+        "conclusion": "The Spearman rank correlation between x and y is 0.5 with p = 0.117, but since the result is not statistically significant at the 0.05 level using 11 rows, the data do not show a clear answer."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data, drop rows with missing x or y\n    df = pd.read_csv(csv_path)\n    df = df.dropna(subset=['x', 'y'])\n    \n    n = int(len(df))\n    x = df['x'].astype(float)\n    y = df['y'].astype(float)\n\n    # Question: Are higher x values linked to higher y values?\n    # Use Spearman's rank correlation in place of the main test\n    if x.nunique() <= 1 or np.isclose(x.var(), 0):\n        corr = 0.0\n        p_val = 1.0\n    else:\n        corr, p_val = stats.spearmanr(x, y)\n\n    metric_kind = \"rank_correlation\"\n    metric_name = \"Spearman rank correlation between x and y\"\n\n    metric_value = float(corr) if not np.isnan(corr) else 0.0\n    p_value = float(p_val) if not np.isnan(p_val) else None\n\n    assumptions = [\n        \"Dropped rows with missing values in x or y\",\n        \"Used complete cases available in the CSV\",\n        \"Used Spearman's rank correlation\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write JSON\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, 'w', encoding='utf-8') as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, color='blue', alpha=0.7)\n    plt.xlabel(\"x\")\n    plt.ylabel(\"y\")\n    plt.title(\"Relationship between x and y\")\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114735-1/script.py",
+        "chimney/20261212-114735-1/result.json",
+        "chimney/20261212-114735-1/chart.png"
+      ],
+      "compared": "changed",
+      "coal": true
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "y",
+        "label": "Cap y outliers",
+        "why": "Pull 1 extreme value in to the edge instead of dropping them",
+        "prep": "df['y'] = df['y'].clip(3.139999999999998, 11.220000000000002)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 1 extreme value in to the edge instead of dropping them",
+      "branch": "20261212-114701-6f6742-cap1",
+      "branch_disk": "dsk-00000000002a279e",
+      "status": "ok",
+      "result": {
+        "metric_name": "Pearson correlation between x and y",
+        "metric_value": 0.7353623333146478,
+        "metric_kind": "correlation",
+        "p_value": 0.009911694181834648,
+        "n": 11,
+        "assumptions": [
+          "Dropped rows with missing values in x or y",
+          "Used complete cases available in the CSV"
+        ],
+        "conclusion": "Based on 11 rows of data, the Pearson correlation between x and y is 0.7354, which indicates a positive link where higher x values are associated with higher y values. This correlation is statistically significant with a p-value of 0.010."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read data, drop rows with missing x or y\n    df = pd.read_csv(csv_path)\n    df = df.dropna(subset=['x', 'y'])\n    \n    n = int(len(df))\n    x = df['x'].astype(float)\n    y = df['y'].astype(float)\n\n    # Question: Are higher x values linked to higher y values?\n    # Since x has only 2 distinct values in this dataset, a correlation or slope can still be calculated,\n    # but Pearson correlation might be undefined if variance of x is 0. Let's check variance of x.\n    if x.nunique() <= 1 or np.isclose(x.var(), 0):\n        # Fallback if x has no variation\n        corr = 0.0\n        p_val = 1.0\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n    else:\n        # Use Spearman rank correlation or Pearson correlation. Pearson is standard for continuous relationships.\n        # Let's compute Pearson correlation.\n        corr, p_val = stats.pearsonr(x, y)\n        metric_kind = \"correlation\"\n        metric_name = \"Pearson correlation between x and y\"\n\n    metric_value = float(corr)\n    p_value = float(p_val) if not np.isnan(p_val) else None\n\n    assumptions = [\n        \"Dropped rows with missing values in x or y\",\n        \"Used complete cases available in the CSV\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write JSON\n    json_path = os.path.join(out_dir, \"result.json\")\n    with open(json_path, 'w', encoding='utf-8') as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    plt.figure(figsize=(6, 4))\n    plt.scatter(x, y, color='blue', alpha=0.7)\n    plt.xlabel(\"x\")\n    plt.ylabel(\"y\")\n    plt.title(\"Relationship between x and y\")\n    plt.tight_layout()\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    plt.savefig(chart_path)\n    plt.close()\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114734-1/prep.py",
+        "chimney/20261212-114734-1/input.csv",
+        "chimney/20261212-114734-1/script.py",
+        "chimney/20261212-114734-1/result.json",
+        "chimney/20261212-114734-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 2,
+    "total": 4,
+    "percent": 50
+  },
+  "data": {
+    "file": "anscombe_four.csv",
+    "rows": 11,
+    "columns": 2
+  }
+}

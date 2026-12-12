@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-12",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "cyl",
+        "label": "Control for cyl",
+        "why": "cyl has 5 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'cyl' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Number of cylinders is closely tied to engine size and weight.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "displ",
+        "label": "Control for displ",
+        "why": "displ moves with weight (rank correlation +0.95)",
+        "prep": "",
+        "change": "control for the column 'displ' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Displacement is extremely collinear with weight, making it the primary competing mechanical factor.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "hp",
+        "label": "Control for hp",
+        "why": "hp moves with weight (rank correlation +0.88)",
+        "prep": "",
+        "change": "control for the column 'hp' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Horsepower strongly correlates with weight and heavily impacts fuel consumption.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "accel",
+        "label": "Control for accel",
+        "why": "accel moves with mpg (rank correlation +0.44)",
+        "prep": "",
+        "change": "control for the column 'accel' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "accel moves with mpg (rank correlation +0.44)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder5",
+        "kind": "confounder",
+        "column": "yr",
+        "label": "Control for yr",
+        "why": "yr moves with mpg (rank correlation +0.57)",
+        "prep": "",
+        "change": "control for the column 'yr' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "yr moves with mpg (rank correlation +0.57)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder6",
+        "kind": "confounder",
+        "column": "origin",
+        "label": "Control for origin",
+        "why": "origin has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'origin' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "origin has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "weight",
+        "label": "Use Spearman rank correlation",
+        "why": "It captures monotonic relationships without assuming strict linearity or bivariate normality.",
+        "prep": "",
+        "change": "Use scipy.stats.spearmanr instead of pearsonr.",
+        "risk": "measure"
+      },
+      "reason": "It captures monotonic relationships without assuming strict linearity or bivariate normality.",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai2",
+        "kind": "ai",
+        "column": "weight",
+        "label": "Fit simple linear regression",
+        "why": "Regression explicitly quantifies the expected change in MPG per unit increase in weight.",
+        "prep": "",
+        "change": "Use statsmodels or numpy polyfit to extract the regression slope and its p-value.",
+        "risk": "method"
+      },
+      "reason": "Regression explicitly quantifies the expected change in MPG per unit increase in weight.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261212-114836-432bfb",
+  "question": "Do heavier cars get fewer miles per gallon?",
+  "checkpoint": "cp-20261212-114836-432bfb",
+  "baseline": {
+    "run_id": "20261212-114836-432bfb",
+    "question": "Do heavier cars get fewer miles per gallon?",
+    "csv_key": "data/592203ffc56090d4.csv",
+    "result": {
+      "metric_name": "Weight and MPG correlation",
+      "metric_value": -0.8322442148315752,
+      "metric_kind": "correlation",
+      "p_value": 6.015296051437158e-102,
+      "n": 392,
+      "assumptions": [
+        "Used complete cases for weight and mpg",
+        "Applied Pearson correlation coefficient"
+      ],
+      "conclusion": "Based on 392 rows, there is a statistically significant correlation of -0.8322 between weight and miles per gallon, indicating that heavier cars are associated with fewer miles per gallon, though causation cannot be claimed."
+    },
+    "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Variables of interest\n    x_col = \"weight\"\n    y_col = \"mpg\"\n\n    # Drop missing values for the needed columns\n    sub_df = df[[x_col, y_col]].dropna()\n    n = int(len(sub_df))\n\n    x = sub_df[x_col].values\n    y = sub_df[y_col].values\n\n    # Compute correlation and p-value\n    corr, p_value = stats.pearsonr(x, y)\n\n    # We want to measure the relationship, specifically correlation or slope.\n    # The question asks \"Do heavier cars get fewer miles per gallon?\", which relates to the correlation or slope.\n    # Let's use Pearson correlation as metric_value and \"correlation\" as metric_kind.\n    metric_name = \"Weight and MPG correlation\"\n    metric_value = float(corr)\n    metric_kind = \"correlation\"\n    p_value = float(p_value)\n\n    assumptions = [\n        \"Used complete cases for weight and mpg\",\n        \"Applied Pearson correlation coefficient\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the exact JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(x, y, alpha=0.7, edgecolor='k')\n    ax.set_xlabel(\"Weight\")\n    ax.set_ylabel(\"MPG\")\n    ax.set_title(\"Car Weight vs MPG\")\n\n    # Add a trend line\n    m, b = np.polyfit(x, y, 1)\n    ax.plot(x, m*x + b, color='red', label=f'Fit: y={m:.2f}x+{b:.2f}')\n    ax.legend()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, bbox_inches='tight')\n    plt.close(fig)\n\nif __name__ == \"__main__\":\n    main()\n",
+    "chart_key": "runs/20261212-114836-432bfb/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-114836-432bfb/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "cyl",
+        "label": "Control for cyl",
+        "why": "cyl has 5 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'cyl' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Number of cylinders is closely tied to engine size and weight.",
+      "branch": "20261212-114836-432bfb-confounder1",
+      "branch_disk": "dsk-00000000002a2838",
+      "status": "ok",
+      "result": {
+        "metric_name": "Weight and MPG partial correlation",
+        "metric_value": -0.4844454494613885,
+        "metric_kind": "partial_correlation",
+        "p_value": 0.0,
+        "n": 392,
+        "assumptions": [
+          "Used complete cases for weight, mpg, and cyl",
+          "Controlled for cyl using linear regression residuals",
+          "Applied Pearson correlation on residuals for partial correlation"
+        ],
+        "conclusion": "There is a statistically significant negative partial correlation of -0.4844 between car weight and miles per gallon based on 392 rows. This shows that heavier cars tend to have fewer miles per gallon, though causation is not established."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Variables of interest\n    x_col = \"weight\"\n    y_col = \"mpg\"\n    control_col = \"cyl\"\n\n    # Drop missing values for the needed columns\n    sub_df = df[[x_col, y_col, control_col]].dropna()\n    n = int(len(sub_df))\n\n    x = sub_df[x_col].values\n    y = sub_df[y_col].values\n    z = sub_df[control_col].values\n\n    # Compute partial correlation controlling for 'cyl' using statsmodels or OLS residuals\n    import statsmodels.api as sm\n\n    # Regress y on z to get residuals\n    model_y = sm.OLS(y, sm.add_constant(z)).fit()\n    res_y = model_y.resid\n\n    # Regress x on z to get residuals\n    model_x = sm.OLS(x, sm.add_constant(z)).fit()\n    res_x = model_x.resid\n\n    # Pearson correlation of residuals is the partial correlation\n    corr, _ = stats.pearsonr(res_x, res_y)\n\n    # p-value for partial correlation with k control variables\n    # degrees of freedom = n - 2 - k\n    k = 1\n    df_val = n - 2 - k\n    if df_val > 0:\n        t_stat = corr * np.sqrt(df_val) / np.sqrt(1 - corr**2)\n        p_val = float(2 * (1 - stats.t.cdf(abs(t_stat), df_val)))\n    else:\n        p_val = float('nan')\n\n    metric_name = \"Weight and MPG partial correlation\"\n    metric_value = float(corr)\n    metric_kind = \"partial_correlation\"\n    p_value = float(p_val)\n\n    assumptions = [\n        \"Used complete cases for weight, mpg, and cyl\",\n        \"Controlled for cyl using linear regression residuals\",\n        \"Applied Pearson correlation on residuals for partial correlation\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the exact JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(res_x, res_y, alpha=0.7, edgecolor='k')\n    ax.set_xlabel(\"Weight Residuals (controlled for cyl)\")\n    ax.set_ylabel(\"MPG Residuals (controlled for cyl)\")\n    ax.set_title(\"Car Weight vs MPG (Controlled for Cylinders)\")\n\n    # Add a trend line\n    m, b = np.polyfit(res_x, res_y, 1)\n    ax.plot(res_x, m*res_x + b, color='red', label=f'Fit: y={m:.2f}x+{b:.2f}')\n    ax.legend()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, bbox_inches='tight')\n    plt.close(fig)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114853-1/script.py",
+        "chimney/20261212-114853-1/result.json",
+        "chimney/20261212-114853-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "displ",
+        "label": "Control for displ",
+        "why": "displ moves with weight (rank correlation +0.95)",
+        "prep": "",
+        "change": "control for the column 'displ' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Displacement is extremely collinear with weight, making it the primary competing mechanical factor.",
+      "branch": "20261212-114836-432bfb-confounder2",
+      "branch_disk": "dsk-00000000002a27aa",
+      "status": "ok",
+      "result": {
+        "metric_name": "Weight and MPG partial correlation",
+        "metric_value": -0.3797819120511206,
+        "metric_kind": "partial_correlation",
+        "p_value": 7.327471962526033e-15,
+        "n": 392,
+        "assumptions": [
+          "Used complete cases for weight, mpg, and displ",
+          "Computed partial correlation controlling for displacement (displ)"
+        ],
+        "conclusion": "Weight and miles per gallon have a statistically significant partial correlation of -0.3798, showing a negative relationship where heavier cars tend to get fewer miles per gallon based on 392 rows."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Variables of interest and control variable\n    x_col = \"weight\"\n    y_col = \"mpg\"\n    control_col = \"displ\"\n\n    # Drop missing values for the needed columns\n    sub_df = df[[x_col, y_col, control_col]].dropna()\n    n = int(len(sub_df))\n\n    x = sub_df[x_col].values\n    y = sub_df[y_col].values\n    z = sub_df[control_col].values\n\n    # Compute partial correlation controlling for 'displ' using OLS residuals\n    # Regress y on z, get residuals\n    slope_yz, intercept_yz, _, _, _ = stats.linregress(z, y)\n    y_res = y - (slope_yz * z + intercept_yz)\n\n    # Regress x on z, get residuals\n    slope_xz, intercept_xz, _, _, _ = stats.linregress(z, x)\n    x_res = x - (slope_xz * z + intercept_xz)\n\n    # Pearson correlation of residuals gives partial correlation\n    p_corr, _ = stats.pearsonr(x_res, y_res)\n\n    # p-value for partial correlation with 1 control variable: df = n - 2 - k\n    k = 1\n    df_resid = n - 2 - k\n    if df_resid > 0:\n        t_stat = p_corr * np.sqrt(df_resid / (1.0 - p_corr**2))\n        p_val = float(2.0 * (1.0 - stats.t.cdf(np.abs(t_stat), df_resid)))\n    else:\n        p_val = None\n\n    metric_name = \"Weight and MPG partial correlation\"\n    metric_value = float(p_corr)\n    metric_kind = \"partial_correlation\"\n    p_value = float(p_val) if p_val is not None else None\n\n    assumptions = [\n        \"Used complete cases for weight, mpg, and displ\",\n        \"Computed partial correlation controlling for displacement (displ)\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the exact JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart (plotting residuals to visualize partial correlation)\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(x_res, y_res, alpha=0.7, edgecolor='k')\n    ax.set_xlabel(\"Weight Residuals (controlled for displ)\")\n    ax.set_ylabel(\"MPG Residuals (controlled for displ)\")\n    ax.set_title(\"Car Weight vs MPG (Displacement Controlled)\")\n\n    # Add a trend line on residuals\n    m, b = np.polyfit(x_res, y_res, 1)\n    ax.plot(x_res, m*x_res + b, color='red', label=f'Fit: y={m:.2f}x+{b:.2f}')\n    ax.legend()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, bbox_inches='tight')\n    plt.close(fig)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114854-1/script.py",
+        "chimney/20261212-114854-1/result.json",
+        "chimney/20261212-114854-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "hp",
+        "label": "Control for hp",
+        "why": "hp moves with weight (rank correlation +0.88)",
+        "prep": "",
+        "change": "control for the column 'hp' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Horsepower strongly correlates with weight and heavily impacts fuel consumption.",
+      "branch": "20261212-114836-432bfb-confounder3",
+      "branch_disk": "dsk-00000000002a27d1",
+      "status": "ok",
+      "result": {
+        "metric_name": "Weight and MPG partial correlation",
+        "metric_value": -0.5048340657647148,
+        "metric_kind": "partial_correlation",
+        "p_value": 0.0,
+        "n": 392,
+        "assumptions": [
+          "Used complete cases for weight, mpg, and hp",
+          "Controlled for hp using linear regression residuals",
+          "Applied partial correlation coefficient"
+        ],
+        "conclusion": "The partial correlation between weight and miles per gallon is -0.5048, meaning heavier cars are correlated with fewer miles per gallon. This association is statistically significant with a p-value of less than 0.001 based on 392 rows."
+      },
+      "code": "import os\nimport json\nimport pandas as pd\nimport numpy as np\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\ndef main():\n    csv_path = os.environ[\"CSV_PATH\"]\n    out_dir = os.environ[\"OUT_DIR\"]\n\n    # Read CSV\n    df = pd.read_csv(csv_path)\n\n    # Variables of interest and control variable\n    x_col = \"weight\"\n    y_col = \"mpg\"\n    control_col = \"hp\"\n\n    # Drop missing values for the needed columns\n    sub_df = df[[x_col, y_col, control_col]].dropna()\n    n = int(len(sub_df))\n\n    x = sub_df[x_col].values\n    y = sub_df[y_col].values\n    z = sub_df[control_col].values\n\n    # Compute partial correlation controlling for 'hp'\n    # Using OLS residuals method\n    # Regress y on z\n    slope_yz, intercept_yz, _, _, _ = stats.linregress(z, y)\n    y_res = y - (slope_yz * z + intercept_yz)\n\n    # Regress x on z\n    slope_xz, intercept_xz, _, _, _ = stats.linregress(z, x)\n    x_res = x - (slope_xz * z + intercept_xz)\n\n    # Pearson correlation of residuals gives partial correlation\n    p_corr, _ = stats.pearsonr(x_res, y_res)\n\n    # Degrees of freedom: n - 2 - k, where k = 1 control variable\n    k = 1\n    df_dof = n - 2 - k\n    if df_dof > 0:\n        t_stat = p_corr * np.sqrt(df_dof / (1 - p_corr**2))\n        p_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df_dof)))\n    else:\n        p_value = None\n\n    metric_name = \"Weight and MPG partial correlation\"\n    metric_value = float(p_corr)\n    metric_kind = \"partial_correlation\"\n\n    assumptions = [\n        \"Used complete cases for weight, mpg, and hp\",\n        \"Controlled for hp using linear regression residuals\",\n        \"Applied partial correlation coefficient\"\n    ]\n\n    result = {\n        \"metric_name\": metric_name,\n        \"metric_value\": metric_value,\n        \"metric_kind\": metric_kind,\n        \"p_value\": p_value,\n        \"n\": n,\n        \"assumptions\": assumptions\n    }\n\n    # Write result.json\n    result_path = os.path.join(out_dir, \"result.json\")\n    with open(result_path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(result, f, ensure_ascii=False, indent=2)\n\n    # Print the exact JSON\n    print(json.dumps(result, ensure_ascii=False))\n\n    # Save chart (plotting residuals to visualize partial correlation)\n    fig, ax = plt.subplots(figsize=(8, 6))\n    ax.scatter(x_res, y_res, alpha=0.7, edgecolor='k')\n    ax.set_xlabel(\"Weight Residuals (controlled for HP)\")\n    ax.set_ylabel(\"MPG Residuals (controlled for HP)\")\n    ax.set_title(\"Car Weight vs MPG (Controlled for HP)\")\n\n    # Add a trend line for residuals\n    m, b = np.polyfit(x_res, y_res, 1)\n    ax.plot(x_res, m*x_res + b, color='red', label=f'Partial r = {metric_value:.2f}')\n    ax.legend()\n\n    chart_path = os.path.join(out_dir, \"chart.png\")\n    fig.savefig(chart_path, bbox_inches='tight')\n    plt.close(fig)\n\nif __name__ == \"__main__\":\n    main()\n",
+      "files": [
+        "chimney/20261212-114854-1/script.py",
+        "chimney/20261212-114854-1/result.json",
+        "chimney/20261212-114854-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  },
+  "data": {
+    "file": "car_weight.csv",
+    "rows": 392,
+    "columns": 8
+  }
+}

@@ -78,30 +78,33 @@ We found the second question by exploring the data for one whose answer changes.
 
 ## Does it work?
 
-We tested it on 28 small datasets with known answers, in three batches. Seventeen are traps, where one choice flips the answer. Eleven are clean. One trap is real: Berkeley's 1973 admissions.
+We tested it on 36 datasets with known answers, in four batches. Twenty-one are traps, where one choice flips the answer. Fifteen are clean. Batches 1–3 are mostly data we made. **Batch 4 is all real, published data whose answer is documented in the literature:** Berkeley's 1973 admissions, the Whickham smoking survey, Palmer penguins' bills and Anscombe's quartet as traps, and four well-known clean cases. [Sources and licenses](eval/v4/SOURCES.md).
 
 We gave the same cases to a rival: one AI analyst, the same Gemini model, told to check its own work and which kinds of risk to look for. It could run up to three scripts of its own.
 
 | | Warned about the right choice | Warned, or had the right answer | False alarms |
 |---|---|---|---|
-| **Batch 3: Santa's Forks, this version** | **5 of 5** | 5 of 5 | 0 of 3 |
+| **Batch 4, real data: Santa's Forks, this version** | **4 of 4** | 4 of 4 | 0 of 4 |
+| Batch 4, real data: self-checking AI | 3 of 4 | 4 of 4 | 0 of 4 |
+| Batch 3: Santa's Forks, this version | 5 of 5 | 5 of 5 | 0 of 3 |
 | Batch 3: self-checking AI | 4 of 5 | 4 of 5 | 0 of 3 |
 | Batch 2: Santa's Forks, second version | 5 of 6 | 5 of 6 | 0 of 4 |
 | Batch 2: self-checking AI | 2 of 6 | 5 of 6 | 0 of 4 |
 | Batch 1: Santa's Forks, first version | 4 of 6 | 4 of 6 | 0 of 4 |
 | Batch 1: self-checking AI | 4 of 6 | 4 of 6 | 0 of 4 |
 
-**A self-checking AI gets nearly as far. The difference is how reliably you are warned.** In batch 3 the two were one case apart, which could be luck. In batch 2 the rival got three traps right without saying that the answer hung on a choice.
+**A self-checking AI gets nearly as far. The difference is how reliably you are warned.** In batches 3 and 4 the two were one case apart each time, which could be luck. In batch 2 the rival got three traps right without saying that the answer hung on a choice; in batch 4 it did the same on the penguins, where it even controlled for species but called the answer not fragile.
 
-After each batch we improved the app, so each new batch is new data, committed with the scoring rules before either side ran it. Batch 3 tests only the chimneys the app ticks by itself: no AI proposals, no Dig deeper.
+After each batch we improved the app, so each new batch is new data, committed with the scoring rules before either side ran it. Batches 3 and 4 test only the chimneys the app ticks by itself: no AI proposals, no Dig deeper.
 
-- **It is small.** Seventeen traps, one run each, one small model. We made 27 of the 28 datasets, and we wrote the rules.
+- **It is small.** Twenty-one traps, one run each, one small model. We made 27 of the 36 datasets, and we wrote the rules.
+- **Batch 4's data are famous.** Gemini has likely read about them, and about the paradoxes in them. That helps the self-checking AI more than Santa's Forks, which tries every listed choice anyway. Berkeley is in batches 1 and 4. The Whickham reversal is clear at p = 0.015, close to the app's 0.05 line.
 - **Batch 3 was interrupted.** Connections kept dropping during Santa's runs. We resumed them without changing the code or repeating a finished step. The interrupted scores are in the git history, at 33f1af7.
 - **A coal can be wrong too.** In batch 3's miles trap, both miles chimneys gave coal, but one of them claimed a clear effect the other way, which is not true either.
 - **Batch 2's miss.** Santa skipped a sensor's -999 error code. Dropping outliers in the other column removed the same rows and gave coal, but our rules do not count that. We have since fixed the cause, and did not rescore.
 - **One scoring change after a run.** In batch 2, an answer from the rival was right but had a stray bracket. We counted it, which took it from 4 to 5.
 
-[Both sides, case by case](eval/comparison.md) · Every chimney: [batch 1](eval/results.md), [batch 2](eval/v2/results.md), [batch 3](eval/v3/results.md) · How the cases are made: [batch 1](eval/make_cases.py), [batch 2](eval/v2/make_cases.py), [batch 3](eval/v3/make_cases.py)
+[Both sides, case by case](eval/comparison.md) · Every chimney: [batch 1](eval/results.md), [batch 2](eval/v2/results.md), [batch 3](eval/v3/results.md), [batch 4](eval/v4/results.md) · How the cases are made: [batch 1](eval/make_cases.py), [batch 2](eval/v2/make_cases.py), [batch 3](eval/v3/make_cases.py), [batch 4](eval/v4/make_cases.py)
 
 ## How it works
 

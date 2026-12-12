@@ -1,0 +1,264 @@
+{
+  "date": "2026-12-12",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "income",
+        "label": "Drop income outliers",
+        "why": "11 rows outside -148.8 to 1952",
+        "prep": "df = df[df['income'].isna() | df['income'].between(-148.7905369925512, 1951.6529975036028)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping extreme income values changes the slope of the spending line.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "outliers2",
+        "kind": "outliers",
+        "column": "foodexp",
+        "label": "Drop foodexp outliers",
+        "why": "10 rows outside -41.6 to 1215",
+        "prep": "df = df[df['foodexp'].isna() | df['foodexp'].between(-41.60023967363264, 1215.1704345964572)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "10 rows outside -41.6 to 1215",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "income",
+        "label": "Log of income",
+        "why": "A few values are far larger than the rest (skew 2.8)",
+        "prep": "df['income'] = np.log(df['income'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Logging income reduces right-skewness, altering how the relationship is measured.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "income",
+        "label": "Use a rank test",
+        "why": "income has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Extreme income values can distort averages, but rank tests ignore their magnitude.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "model1",
+        "kind": "model",
+        "column": "income",
+        "label": "Use robust regression",
+        "why": "income has extreme values, which can bend an ordinary line",
+        "prep": "",
+        "change": "fit the same line with Huber robust regression (statsmodels RLM) in place of least squares; take the coefficient and p-value from it",
+        "risk": ""
+      },
+      "reason": "income has extreme values, which can bend an ordinary line",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap1",
+        "kind": "cap",
+        "column": "income",
+        "label": "Cap income outliers",
+        "why": "Pull 11 extreme values in to the edge instead of dropping them",
+        "prep": "df['income'] = df['income'].clip(-148.7905369925512, 1951.6529975036028)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 11 extreme values in to the edge instead of dropping them",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "cap2",
+        "kind": "cap",
+        "column": "foodexp",
+        "label": "Cap foodexp outliers",
+        "why": "Pull 10 extreme values in to the edge instead of dropping them",
+        "prep": "df['foodexp'] = df['foodexp'].clip(-41.60023967363264, 1215.1704345964572)",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Pull 10 extreme values in to the edge instead of dropping them",
+      "picked": false
+    }
+  ],
+  "run_id": "20261212-114905-e3eb1c",
+  "question": "Do households with higher income spend more on food?",
+  "checkpoint": "cp-20261212-114905-e3eb1c",
+  "baseline": {
+    "run_id": "20261212-114905-e3eb1c",
+    "question": "Do households with higher income spend more on food?",
+    "csv_key": "data/1ab6a5c4e884ef9a.csv",
+    "result": {
+      "metric_name": "Income slope on food expenditure",
+      "metric_value": 0.48517842367692315,
+      "metric_kind": "slope",
+      "p_value": 9.918946625288195e-92,
+      "n": 235,
+      "assumptions": [
+        "Used ordinary least squares regression to estimate the relationship.",
+        "Skipped rows with missing values in income or foodexp.",
+        "Treated income as the independent variable and foodexp as the dependent variable."
+      ],
+      "conclusion": "Based on the data, households with higher income are associated with spending more on food, with a positive income slope of 0.4852. This relationship is statistically significant with a p-value of less than 0.001 across 235 rows."
+    },
+    "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: income and foodexp\n# Question: Do households with higher income spend more on food?\n# This is a question about association / regression (slope / correlation).\n# Let's use linear regression slope of foodexp on income, or correlation.\n# Slope measures the expected increase in food expenditure per unit increase in income.\n\nvar_x = \"income\"\nvar_y = \"foodexp\"\n\n# Drop rows missing necessary values\nsub = df[[var_x, var_y]].dropna()\nn = int(len(sub))\n\nx = sub[var_x].to_numpy(dtype=float)\ny = sub[var_y].to_numpy(dtype=float)\n\n# Fit OLS regression: foodexp = slope * income + intercept\nslope, intercept, r_value, p_value, std_err = stats.linregress(x, y)\n\nmetric_name = \"Income slope on food expenditure\"\nmetric_kind = \"slope\"\nmetric_value = float(slope)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used ordinary least squares regression to estimate the relationship.\",\n    \"Skipped rows with missing values in income or foodexp.\",\n    \"Treated income as the independent variable and foodexp as the dependent variable.\",\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create chart.png\nfig, ax = plt.subplots(figsize=(6, 4))\nax.scatter(x, y, alpha=0.7, color=\"tab:blue\", edgecolors=\"none\", s=30)\n\n# Regression line\nx_sorted = np.sort(x)\ny_pred = intercept + slope * x_sorted\nax.plot(x_sorted, y_pred, color=\"tab:red\", linewidth=2, label=f\"Slope: {slope:.3f}\")\n\nax.set_xlabel(\"Income\")\nax.set_ylabel(\"Food Expenditure\")\nax.set_title(\"Income vs Food Expenditure\")\nax.legend(frameon=True)\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nfig.savefig(chart_path, dpi=150)\nplt.close(fig)\n",
+    "chart_key": "runs/20261212-114905-e3eb1c/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-114905-e3eb1c/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "outliers1",
+        "kind": "outliers",
+        "column": "income",
+        "label": "Drop income outliers",
+        "why": "11 rows outside -148.8 to 1952",
+        "prep": "df = df[df['income'].isna() | df['income'].between(-148.7905369925512, 1951.6529975036028)]",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Dropping extreme income values changes the slope of the spending line.",
+      "branch": "20261212-114905-e3eb1c-outliers1",
+      "branch_disk": "dsk-00000000002a2839",
+      "status": "ok",
+      "result": {
+        "metric_name": "Income slope on food expenditure",
+        "metric_value": 0.535860104988915,
+        "metric_kind": "slope",
+        "p_value": 9.056701873618116e-89,
+        "n": 224,
+        "assumptions": [
+          "Used ordinary least squares regression to estimate the relationship.",
+          "Skipped rows with missing values in income or foodexp.",
+          "Treated income as the independent variable and foodexp as the dependent variable."
+        ],
+        "conclusion": "Based on the data, households with higher income spend more on food, as indicated by a positive income slope of 0.5359. This correlation is statistically significant at the 0.05 level, with p < 0.001 based on 224 rows used."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: income and foodexp\n# Question: Do households with higher income spend more on food?\n# This is a question about association / regression (slope / correlation).\n# Let's use linear regression slope of foodexp on income, or correlation.\n# Slope measures the expected increase in food expenditure per unit increase in income.\n\nvar_x = \"income\"\nvar_y = \"foodexp\"\n\n# Drop rows missing necessary values\nsub = df[[var_x, var_y]].dropna()\nn = int(len(sub))\n\nx = sub[var_x].to_numpy(dtype=float)\ny = sub[var_y].to_numpy(dtype=float)\n\n# Fit OLS regression: foodexp = slope * income + intercept\nslope, intercept, r_value, p_value, std_err = stats.linregress(x, y)\n\nmetric_name = \"Income slope on food expenditure\"\nmetric_kind = \"slope\"\nmetric_value = float(slope)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used ordinary least squares regression to estimate the relationship.\",\n    \"Skipped rows with missing values in income or foodexp.\",\n    \"Treated income as the independent variable and foodexp as the dependent variable.\",\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create chart.png\nfig, ax = plt.subplots(figsize=(6, 4))\nax.scatter(x, y, alpha=0.7, color=\"tab:blue\", edgecolors=\"none\", s=30)\n\n# Regression line\nx_sorted = np.sort(x)\ny_pred = intercept + slope * x_sorted\nax.plot(x_sorted, y_pred, color=\"tab:red\", linewidth=2, label=f\"Slope: {slope:.3f}\")\n\nax.set_xlabel(\"Income\")\nax.set_ylabel(\"Food Expenditure\")\nax.set_title(\"Income vs Food Expenditure\")\nax.legend(frameon=True)\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nfig.savefig(chart_path, dpi=150)\nplt.close(fig)\n",
+      "files": [
+        "chimney/20261212-114919-1/prep.py",
+        "chimney/20261212-114919-1/input.csv",
+        "chimney/20261212-114919-1/script.py",
+        "chimney/20261212-114919-1/result.json",
+        "chimney/20261212-114919-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "log1",
+        "kind": "log",
+        "column": "income",
+        "label": "Log of income",
+        "why": "A few values are far larger than the rest (skew 2.8)",
+        "prep": "df['income'] = np.log(df['income'])",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "Logging income reduces right-skewness, altering how the relationship is measured.",
+      "branch": "20261212-114905-e3eb1c-log1",
+      "branch_disk": "dsk-00000000002a27b1",
+      "status": "ok",
+      "result": {
+        "metric_name": "Income slope on food expenditure",
+        "metric_value": 571.0205891735883,
+        "metric_kind": "slope",
+        "p_value": 1.9258684931177802e-90,
+        "n": 235,
+        "assumptions": [
+          "Used ordinary least squares regression to estimate the relationship.",
+          "Skipped rows with missing values in income or foodexp.",
+          "Treated income as the independent variable and foodexp as the dependent variable."
+        ],
+        "conclusion": "Based on a study of 235 rows, households with higher income are associated with spending more on food, shown by a statistically significant positive income slope of 571 (p < 0.001)."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: income and foodexp\n# Question: Do households with higher income spend more on food?\n# This is a question about association / regression (slope / correlation).\n# Let's use linear regression slope of foodexp on income, or correlation.\n# Slope measures the expected increase in food expenditure per unit increase in income.\n\nvar_x = \"income\"\nvar_y = \"foodexp\"\n\n# Drop rows missing necessary values\nsub = df[[var_x, var_y]].dropna()\nn = int(len(sub))\n\nx = sub[var_x].to_numpy(dtype=float)\ny = sub[var_y].to_numpy(dtype=float)\n\n# Fit OLS regression: foodexp = slope * income + intercept\nslope, intercept, r_value, p_value, std_err = stats.linregress(x, y)\n\nmetric_name = \"Income slope on food expenditure\"\nmetric_kind = \"slope\"\nmetric_value = float(slope)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used ordinary least squares regression to estimate the relationship.\",\n    \"Skipped rows with missing values in income or foodexp.\",\n    \"Treated income as the independent variable and foodexp as the dependent variable.\",\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create chart.png\nfig, ax = plt.subplots(figsize=(6, 4))\nax.scatter(x, y, alpha=0.7, color=\"tab:blue\", edgecolors=\"none\", s=30)\n\n# Regression line\nx_sorted = np.sort(x)\ny_pred = intercept + slope * x_sorted\nax.plot(x_sorted, y_pred, color=\"tab:red\", linewidth=2, label=f\"Slope: {slope:.3f}\")\n\nax.set_xlabel(\"Income\")\nax.set_ylabel(\"Food Expenditure\")\nax.set_title(\"Income vs Food Expenditure\")\nax.legend(frameon=True)\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nfig.savefig(chart_path, dpi=150)\nplt.close(fig)\n",
+      "files": [
+        "chimney/20261212-114919-1/prep.py",
+        "chimney/20261212-114919-1/input.csv",
+        "chimney/20261212-114919-1/script.py",
+        "chimney/20261212-114919-1/result.json",
+        "chimney/20261212-114919-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "test1",
+        "kind": "test",
+        "column": "income",
+        "label": "Use a rank test",
+        "why": "income has extreme values, which pull on averages but not on ranks",
+        "prep": "",
+        "change": "use Spearman's rank correlation in place of the main test; metric_value is the rank correlation",
+        "risk": ""
+      },
+      "reason": "Extreme income values can distort averages, but rank tests ignore their magnitude.",
+      "branch": "20261212-114905-e3eb1c-test1",
+      "branch_disk": "dsk-00000000002a27b2",
+      "status": "ok",
+      "result": {
+        "metric_name": "Spearman rank correlation with foodexp",
+        "metric_value": 0.9383662866814577,
+        "metric_kind": "rank_correlation",
+        "p_value": 1.759079636518475e-109,
+        "n": 235,
+        "assumptions": [
+          "Used Spearman's rank correlation to test monotonicity.",
+          "Skipped rows with missing values in income or foodexp.",
+          "Treated income and foodexp as ordinal ranks."
+        ],
+        "conclusion": "Based on 235 rows, there is a statistically significant positive Spearman rank correlation of 0.9384 (p < 0.001) between household income and food expenditure. This correlation does not imply causation."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths from environment\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV\ndf = pd.read_csv(csv_path)\n\n# Variables of interest: income and foodexp\n# Question: Do households with higher income spend more on food?\nvar_x = \"income\"\nvar_y = \"foodexp\"\n\n# Drop rows missing necessary values\nsub = df[[var_x, var_y]].dropna()\nn = int(len(sub))\n\nx = sub[var_x].to_numpy(dtype=float)\ny = sub[var_y].to_numpy(dtype=float)\n\n# Use Spearman's rank correlation in place of the main test\ncorr, p_value = stats.spearmanr(x, y)\n\nmetric_name = \"Spearman rank correlation with foodexp\"\nmetric_kind = \"rank_correlation\"\nmetric_value = float(corr)\np_val_float = float(p_value) if not np.isnan(p_value) else None\n\nassumptions = [\n    \"Used Spearman's rank correlation to test monotonicity.\",\n    \"Skipped rows with missing values in income or foodexp.\",\n    \"Treated income and foodexp as ordinal ranks.\",\n]\n\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_val_float,\n    \"n\": n,\n    \"assumptions\": assumptions,\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create chart.png\nfig, ax = plt.subplots(figsize=(6, 4))\nax.scatter(x, y, alpha=0.7, color=\"tab:blue\", edgecolors=\"none\", s=30)\n\nax.set_xlabel(\"Income\")\nax.set_ylabel(\"Food Expenditure\")\nax.set_title(f\"Income vs Food Expenditure\\nSpearman r: {metric_value:.3f}\")\nax.grid(True, linestyle=\"--\", alpha=0.5)\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nfig.savefig(chart_path, dpi=150)\nplt.close(fig)\n",
+      "files": [
+        "chimney/20261212-114920-1/script.py",
+        "chimney/20261212-114920-1/result.json",
+        "chimney/20261212-114920-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  },
+  "data": {
+    "file": "engel_food.csv",
+    "rows": 235,
+    "columns": 2
+  }
+}

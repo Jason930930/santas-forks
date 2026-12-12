@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-12",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "age_group",
+        "label": "Control for age_group",
+        "why": "age_group has 7 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'age_group' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "age_group has 7 groups and may affect the answer",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "age_group",
+        "label": "Leave out 25-34",
+        "why": "The biggest group in age_group: does the answer hold without it?",
+        "prep": "df = df[df['age_group'] != '25-34']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in age_group: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "smoker",
+        "label": "Calculate risk ratio",
+        "why": "Relative risk provides a proportional comparison that is often more interpretable in epidemiological studies.",
+        "prep": "",
+        "change": "Compute the ratio of smoker mortality rate to non-smoker mortality rate instead of the difference.",
+        "risk": "measure"
+      },
+      "reason": "Relative risk provides a proportional comparison that is often more interpretable in epidemiological studies.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261212-114556-cbff34",
+  "question": "Did smokers die at a different rate from non-smokers over the 20 years?",
+  "checkpoint": "cp-20261212-114556-cbff34",
+  "baseline": {
+    "run_id": "20261212-114556-cbff34",
+    "question": "Did smokers die at a different rate from non-smokers over the 20 years?",
+    "csv_key": "data/cbb30dd27c85f601.csv",
+    "result": {
+      "metric_name": "Smoker vs non-smoker mortality rate difference",
+      "metric_value": -0.07537603515294913,
+      "metric_kind": "difference",
+      "p_value": 0.0030934747930457755,
+      "n": 1314,
+      "assumptions": [
+        "Used complete cases for smoker and died columns",
+        "Calculated difference in mortality rate between smokers and non-smokers (smoker minus non-smoker)"
+      ],
+      "conclusion": "Over the 20 years, smokers died at a different rate from non-smokers, with a statistically significant smoker versus non-smoker mortality rate difference of negative 0.07538. This correlation does not imply causation."
+    },
+    "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport scipy.stats as stats\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary columns\nrequired_cols = [\"smoker\", \"died\"]\ndf_clean = df.dropna(subset=required_cols).copy()\n\n# Record number of rows used\nn = int(len(df_clean))\n\n# Define assumptions\nassumptions = [\n    \"Used complete cases for smoker and died columns\",\n    \"Calculated difference in mortality rate between smokers and non-smokers (smoker minus non-smoker)\"\n]\n\n# Map smoker status to numeric or groups for analysis\n# Let's check unique values of smoker\nsmokers = df_clean[df_clean[\"smoker\"].str.lower() == \"yes\"][\"died\"]\nnon_smokers = df_clean[df_clean[\"smoker\"].str.lower() != \"yes\"][\"died\"]\n\np1 = smokers.mean()\np2 = non_smokers.mean()\nmetric_value = float(p1 - p2)\n\n# Perform two-proportion z-test (or chi-square test of independence)\n# Chi-square test gives the p-value for independence between smoker and died\ncontingency_table = pd.crosstab(df_clean[\"smoker\"], df_clean[\"died\"])\nchi2, p_value, dof, ex = stats.chi2_contingency(contingency_table)\np_value = float(p_value)\n\nmetric_name = \"Smoker vs non-smoker mortality rate difference\"\nmetric_kind = \"difference\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart\nplt.figure(figsize=(6, 4))\nrates = [p2 * 100, p1 * 100]\nlabels = [\"Non-smokers\", \"Smokers\"]\nbars = plt.bar(labels, rates, color=[\"skyblue\", \"salmon\"])\n\nplt.ylabel(\"Mortality Rate (%)\")\nplt.title(\"Mortality Rate by Smoker Status\")\nplt.ylim(0, max(rates) * 1.2 if max(rates) > 0 else 10)\n\nfor bar in bars:\n    yval = bar.get_height()\n    plt.text(bar.get_x() + bar.get_width()/2.0, yval + 1, f\"{yval:.1f}%\", ha=\"center\", va=\"bottom\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+    "chart_key": "runs/20261212-114556-cbff34/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-114556-cbff34/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "age_group",
+        "label": "Control for age_group",
+        "why": "age_group has 7 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'age_group' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "age_group has 7 groups and may affect the answer",
+      "branch": "20261212-114556-cbff34-confounder1",
+      "branch_disk": "dsk-00000000002a2796",
+      "status": "ok",
+      "result": {
+        "metric_name": "Smoker mortality log-odds ratio vs non-smoker",
+        "metric_value": 0.4274057490043733,
+        "metric_kind": "slope",
+        "p_value": 0.01576226222071515,
+        "n": 1314,
+        "assumptions": [
+          "Used complete cases for smoker, died, and age_group columns",
+          "Controlled for age_group using logistic regression (smoker coefficient)"
+        ],
+        "conclusion": "Over the 20 years, smokers died at a different rate from non-smokers, with a statistically significant smoker mortality log-odds ratio versus non-smokers of 0.4274, indicating a positive direction."
+      },
+      "code": "import os\nimport json\nimport numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\nimport matplotlib.pyplot as plt\n\n# Retrieve environment variables\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read CSV data\ndf = pd.read_csv(csv_path)\n\n# Drop rows missing necessary columns (including age_group for control)\nrequired_cols = [\"smoker\", \"died\", \"age_group\"]\ndf_clean = df.dropna(subset=required_cols).copy()\n\n# Record number of rows used\nn = int(len(df_clean))\n\n# Define assumptions\nassumptions = [\n    \"Used complete cases for smoker, died, and age_group columns\",\n    \"Controlled for age_group using logistic regression (smoker coefficient)\"\n]\n\n# Convert smoker to binary indicator (1 for yes, 0 otherwise)\ndf_clean[\"smoker_bin\"] = (df_clean[\"smoker\"].str.lower() == \"yes\").astype(int)\n\n# Fit logistic regression model controlling for age_group\n# Using statsmodels formula API, age_group is categorical by default if string/object\nmodel = smf.logit(\"died ~ C(smoker) + C(age_group)\", data=df_clean).fit(disp=False)\n\n# The coefficient of interest is for the smoker status\n# Identify the parameter name corresponding to smoker\nsmoker_param = [param for param in model.params.index if \"smoker\" in param][0]\n\nmetric_value = float(model.params[smoker_param])\np_value = float(model.pvalues[smoker_param])\n\nmetric_name = \"Smoker mortality log-odds ratio vs non-smoker\"\nmetric_kind = \"slope\"\n\n# Prepare JSON result\nresult = {\n    \"metric_name\": metric_name,\n    \"metric_value\": metric_value,\n    \"metric_kind\": metric_kind,\n    \"p_value\": p_value,\n    \"n\": n,\n    \"assumptions\": assumptions\n}\n\n# Save result.json\nresult_path = os.path.join(out_dir, \"result.json\")\nwith open(result_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False))\n\n# Create and save chart: Adjusted mortality rates or log-odds by age group and smoker status\nplt.figure(figsize=(8, 5))\n\n# Calculate empirical mortality rates by age group and smoker status for visualization\ngrouped = df_clean.groupby([\"age_group\", \"smoker\"])[\"died\"].mean().unstack()\nif \"yes\" in grouped.columns and \"no\" in grouped.columns:\n    age_groups = grouped.index.tolist()\n    x = np.arange(len(age_groups))\n    width = 0.35\n\n    non_smoker_rates = grouped[\"no\"].values * 100\n    smoker_rates = grouped[\"yes\"].values * 100\n\n    plt.bar(x - width/2, non_smoker_rates, width, label=\"Non-smokers\", color=\"skyblue\")\n    plt.bar(x + width/2, smoker_rates, width, label=\"Smokers\", color=\"salmon\")\n\n    plt.xlabel(\"Age Group\")\n    plt.ylabel(\"Mortality Rate (%)\")\n    plt.title(\"Mortality Rate by Age Group and Smoker Status\")\n    plt.xticks(x, age_groups, rotation=45)\n    plt.legend()\nelse:\n    plt.text(0.5, 0.5, \"Data layout error for plotting\", ha=\"center\", va=\"center\")\n\nplt.tight_layout()\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path, dpi=150)\nplt.close()\n",
+      "files": [
+        "chimney/20261212-114613-1/script.py",
+        "chimney/20261212-114613-1/result.json",
+        "chimney/20261212-114613-1/chart.png"
+      ],
+      "compared": "reversed",
+      "coal": true
+    }
+  ],
+  "score": {
+    "agree": 1,
+    "total": 2,
+    "percent": 50
+  },
+  "data": {
+    "file": "whickham_smoking.csv",
+    "rows": 1314,
+    "columns": 3
+  }
+}

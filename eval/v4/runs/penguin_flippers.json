@@ -1,0 +1,273 @@
+{
+  "date": "2026-12-12",
+  "models": [
+    "gemini-3.5-flash-lite"
+  ],
+  "options": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "species",
+        "label": "Control for species",
+        "why": "species has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'species' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Species strongly determines both body mass and flipper length.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder2",
+        "kind": "confounder",
+        "column": "island",
+        "label": "Control for island",
+        "why": "island has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'island' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "island has 3 groups and may affect the answer",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "bill_length_mm",
+        "label": "Control for bill_length_mm",
+        "why": "bill_length_mm moves with flipper_length_mm (rank correlation +0.67)",
+        "prep": "",
+        "change": "control for the column 'bill_length_mm' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Bill length correlates strongly with flipper length.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "confounder4",
+        "kind": "confounder",
+        "column": "bill_depth_mm",
+        "label": "Control for bill_depth_mm",
+        "why": "bill_depth_mm moves with flipper_length_mm (rank correlation -0.52)",
+        "prep": "",
+        "change": "control for the column 'bill_depth_mm' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "bill_depth_mm moves with flipper_length_mm (rank correlation -0.52)",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "confounder5",
+        "kind": "confounder",
+        "column": "sex",
+        "label": "Control for sex",
+        "why": "sex has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'sex' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Sex creates distinct weight and flipper length clusters.",
+      "picked": true
+    },
+    {
+      "fork": {
+        "id": "subset1",
+        "kind": "subset",
+        "column": "species",
+        "label": "Leave out Adelie",
+        "why": "The biggest group in species: does the answer hold without it?",
+        "prep": "df = df[df['species'] != 'Adelie']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in species: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "subset2",
+        "kind": "subset",
+        "column": "island",
+        "label": "Leave out Biscoe",
+        "why": "The biggest group in island: does the answer hold without it?",
+        "prep": "df = df[df['island'] != 'Biscoe']",
+        "change": "",
+        "risk": ""
+      },
+      "reason": "The biggest group in island: does the answer hold without it?",
+      "picked": false
+    },
+    {
+      "fork": {
+        "id": "ai1",
+        "kind": "ai",
+        "column": "flipper_length_mm",
+        "label": "Use Spearman rank correlation",
+        "why": "It avoids assuming a strictly linear relationship between physical measurements.",
+        "prep": "",
+        "change": "Replace stats.pearsonr with stats.spearmanr to evaluate monotonic association instead of linear correlation.",
+        "risk": "measure"
+      },
+      "reason": "It avoids assuming a strictly linear relationship between physical measurements.",
+      "picked": false
+    }
+  ],
+  "run_id": "20261212-114746-23b2bb",
+  "question": "Do penguins with longer flippers weigh more?",
+  "checkpoint": "cp-20261212-114746-23b2bb",
+  "baseline": {
+    "run_id": "20261212-114746-23b2bb",
+    "question": "Do penguins with longer flippers weigh more?",
+    "csv_key": "data/92da526b754b0a95.csv",
+    "result": {
+      "metric_name": "Flipper length and body mass correlation",
+      "metric_value": 0.8712017673060114,
+      "metric_kind": "correlation",
+      "p_value": 4.3706809630004724e-107,
+      "n": 342,
+      "assumptions": [
+        "Dropped 2 rows missing flipper length or body mass",
+        "Used Pearson correlation coefficient"
+      ],
+      "conclusion": "Penguins with longer flippers have a positive correlation with weighing more, with a correlation coefficient of 0.8712 based on 342 rows. This relationship is statistically significant with a p-value of less than 0.001."
+    },
+    "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: flipper_length_mm, body_mass_g\nsubset_cols = [\"flipper_length_mm\", \"body_mass_g\"]\nn_before = len(df)\ndf_clean = df.dropna(subset=subset_cols).copy()\nn_after = len(df_clean)\n\n# Compute correlation and p-value\nx = df_clean[\"flipper_length_mm\"].astype(float)\ny = df_clean[\"body_mass_g\"].astype(float)\n\ncorr, p_value = stats.pearsonr(x, y)\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": \"Flipper length and body mass correlation\",\n    \"metric_value\": float(corr),\n    \"metric_kind\": \"correlation\",\n    \"p_value\": float(p_value),\n    \"n\": int(n_after),\n    \"assumptions\": [\n        f\"Dropped {n_before - n_after} rows missing flipper length or body mass\",\n        \"Used Pearson correlation coefficient\",\n    ],\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart\nplt.figure(figsize=(8, 6))\nplt.scatter(x, y, alpha=0.7, edgecolor=\"k\")\nplt.title(\"Penguin Body Mass vs Flipper Length\")\nplt.xlabel(\"Flipper Length (mm)\")\nplt.ylabel(\"Body Mass (g)\")\n\n# Fit and plot regression line\nm, b = np.polyfit(x, y, 1)\nplt.plot(x, m * x + b, color=\"red\", label=f\"Fit: y={m:.2f}x+{b:.2f}\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+    "chart_key": "runs/20261212-114746-23b2bb/attempt-1/chart.png",
+    "attempts": [
+      {
+        "attempt": 1,
+        "dir": "runs/20261212-114746-23b2bb/attempt-1",
+        "error": null
+      }
+    ],
+    "cached": false
+  },
+  "paths": [
+    {
+      "fork": {
+        "id": "confounder1",
+        "kind": "confounder",
+        "column": "species",
+        "label": "Control for species",
+        "why": "species has 3 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'species' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Species strongly determines both body mass and flipper length.",
+      "branch": "20261212-114746-23b2bb-confounder1",
+      "branch_disk": "dsk-00000000002a27a0",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation of flipper and mass",
+        "metric_value": 0.5848173822637012,
+        "metric_kind": "partial_correlation",
+        "p_value": 0.0,
+        "n": 342,
+        "assumptions": [
+          "Dropped 2 rows missing flipper length, body mass, or species",
+          "Controlled for species using dummy variables in OLS residuals",
+          "Used degrees of freedom n - 2 - k where k=2"
+        ],
+        "conclusion": "Penguins with longer flippers have a positive partial correlation in weight of 0.5848. This shows a positive statistical relationship, though causation is not established."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\nimport statsmodels.formula.api as smf\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: flipper_length_mm, body_mass_g, species\nsubset_cols = [\"flipper_length_mm\", \"body_mass_g\", \"species\"]\nn_before = len(df)\ndf_clean = df.dropna(subset=subset_cols).copy()\nn_after = len(df_clean)\n\n# We want partial correlation between flipper_length_mm and body_mass_g controlling for species.\n# 1. Regress body_mass_g on species (dummies), get residuals r_y\n# 2. Regress flipper_length_mm on species (dummies), get residuals r_x\n# 3. Pearson correlation between r_y and r_x is the partial correlation.\n\nmodel_y = smf.ols(\"body_mass_g ~ C(species)\", data=df_clean).fit()\nres_y = model_y.resid\n\nmodel_x = smf.ols(\"flipper_length_mm ~ C(species)\", data=df_clean).fit()\nres_x = model_x.resid\n\npartial_corr, _ = stats.pearsonr(res_x, res_y)\n\n# Degrees of freedom for partial correlation: n - 2 - k, where k is the number of control variables.\n# species has 3 distinct categories, so C(species) uses 2 degrees of freedom (k=2).\nk = len(df_clean[\"species\"].unique()) - 1\ndf_num = n_after - 2 - k\n\n# Compute exact t-statistic and p-value matching the degrees of freedom\nt_stat = partial_corr * np.sqrt(df_num / (1 - partial_corr**2))\np_value = float(2 * (1 - stats.t.cdf(abs(t_stat), df_num)))\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": \"Partial correlation of flipper and mass\",\n    \"metric_value\": float(partial_corr),\n    \"metric_kind\": \"partial_correlation\",\n    \"p_value\": float(p_value),\n    \"n\": int(n_after),\n    \"assumptions\": [\n        f\"Dropped {n_before - n_after} rows missing flipper length, body mass, or species\",\n        \"Controlled for species using dummy variables in OLS residuals\",\n        f\"Used degrees of freedom n - 2 - k where k={k}\"\n    ],\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart\nplt.figure(figsize=(8, 6))\nfor species, group in df_clean.groupby(\"species\"):\n    plt.scatter(group[\"flipper_length_mm\"], group[\"body_mass_g\"], alpha=0.7, edgecolor=\"k\", label=species)\n\nplt.title(\"Penguin Body Mass vs Flipper Length (by Species)\")\nplt.xlabel(\"Flipper Length (mm)\")\nplt.ylabel(\"Body Mass (g)\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261212-114814-2/script.py",
+        "chimney/20261212-114814-2/result.json",
+        "chimney/20261212-114814-2/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder3",
+        "kind": "confounder",
+        "column": "bill_length_mm",
+        "label": "Control for bill_length_mm",
+        "why": "bill_length_mm moves with flipper_length_mm (rank correlation +0.67)",
+        "prep": "",
+        "change": "control for the column 'bill_length_mm' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Bill length correlates strongly with flipper length.",
+      "branch": "20261212-114746-23b2bb-confounder3",
+      "branch_disk": "dsk-00000000002a27a1",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation of flipper length and mass",
+        "metric_value": 0.792671371635249,
+        "metric_kind": "partial_correlation",
+        "p_value": 0.0,
+        "n": 342,
+        "assumptions": [
+          "Dropped 2 rows missing flipper length, body mass, or bill length",
+          "Controlled for bill_length_mm via residualization",
+          "Used partial correlation coefficient with adjusted degrees of freedom"
+        ],
+        "conclusion": "The partial correlation of flipper length and mass is 0.7927, which is a positive correlation. However, this does not mean that having longer flippers causes penguins to weigh more."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: flipper_length_mm, body_mass_g, bill_length_mm (control)\nsubset_cols = [\"flipper_length_mm\", \"body_mass_g\", \"bill_length_mm\"]\nn_before = len(df)\ndf_clean = df.dropna(subset=subset_cols).copy()\nn_after = len(df_clean)\n\n# Compute partial correlation controlling for bill_length_mm\ny = df_clean[\"body_mass_g\"].astype(float)\nx = df_clean[\"flipper_length_mm\"].astype(float)\nz = df_clean[\"bill_length_mm\"].astype(float)\n\n# Regression of y on z\nmodel_y = sm.OLS(y, sm.add_constant(z)).fit()\nres_y = model_y.resid\n\n# Regression of x on z\nmodel_x = sm.OLS(x, sm.add_constant(z)).fit()\nres_x = model_x.resid\n\n# Pearson correlation of residuals gives the partial correlation\np_corr, p_value = stats.pearsonr(res_x, res_y)\n\n# Degrees of freedom for partial correlation: n - 2 - k (k=1 control variable)\n# stats.pearsonr computes p-value based on n - 2 degrees of freedom by default,\n# so we manually recalculate the t-statistic and p-value with the correct df.\nk = 1\ndf_deg = n_after - 2 - k\nt_stat = p_corr * np.sqrt(df_deg / (1 - p_corr**2))\np_value = 2 * (1 - stats.t.cdf(np.abs(t_stat), df_deg))\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": \"Partial correlation of flipper length and mass\",\n    \"metric_value\": float(p_corr),\n    \"metric_kind\": \"partial_correlation\",\n    \"p_value\": float(p_value),\n    \"n\": int(n_after),\n    \"assumptions\": [\n        f\"Dropped {n_before - n_after} rows missing flipper length, body mass, or bill length\",\n        \"Controlled for bill_length_mm via residualization\",\n        \"Used partial correlation coefficient with adjusted degrees of freedom\",\n    ],\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart (plotting residuals to visualize the partial correlation relationship)\nplt.figure(figsize=(8, 6))\nplt.scatter(res_x, res_y, alpha=0.7, edgecolor=\"k\")\nplt.title(\"Residual Body Mass vs Residual Flipper Length (Controlled for Bill Length)\")\nplt.xlabel(\"Flipper Length Residuals (mm)\")\nplt.ylabel(\"Body Mass Residuals (g)\")\n\n# Fit and plot regression line on residuals\nm, b = np.polyfit(res_x, res_y, 1)\nplt.plot(res_x, m * res_x + b, color=\"red\", label=f\"Fit: y={m:.2f}x+{b:.2f}\")\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261212-114802-1/script.py",
+        "chimney/20261212-114802-1/result.json",
+        "chimney/20261212-114802-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    },
+    {
+      "fork": {
+        "id": "confounder5",
+        "kind": "confounder",
+        "column": "sex",
+        "label": "Control for sex",
+        "why": "sex has 2 groups and may affect the answer",
+        "prep": "",
+        "change": "control for the column 'sex' (for example a regression with it as a covariate, as dummy variables if it is categorical). A correlation becomes a partial correlation (never a slope), a slope stays a slope, a difference stays a difference. p_value must count every control: a partial correlation with k control variables has n - 2 - k degrees of freedom, not n - 2",
+        "risk": ""
+      },
+      "reason": "Sex creates distinct weight and flipper length clusters.",
+      "branch": "20261212-114746-23b2bb-confounder5",
+      "branch_disk": "dsk-00000000002a27a2",
+      "status": "ok",
+      "result": {
+        "metric_name": "Partial correlation controlling for sex",
+        "metric_value": 0.8735210025618547,
+        "metric_kind": "partial_correlation",
+        "p_value": 0.0,
+        "n": 333,
+        "assumptions": [
+          "Dropped 11 rows missing flipper length, body mass, or sex",
+          "Controlled for sex using dummy variable encoding",
+          "Used partial correlation based on OLS residuals"
+        ],
+        "conclusion": "Based on a partial correlation controlling for sex of 0.8735, penguins with longer flippers are positively correlated with weighing more. This statistically significant relationship is supported by 333 rows used and a p-value of less than 0.001."
+      },
+      "code": "import json\nimport os\nimport matplotlib.pyplot as plt\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\nimport statsmodels.api as sm\n\n# Paths\ncsv_path = os.environ[\"CSV_PATH\"]\nout_dir = os.environ[\"OUT_DIR\"]\n\n# Read data\ndf = pd.read_csv(csv_path)\n\n# Variables needed: flipper_length_mm, body_mass_g, sex\nsubset_cols = [\"flipper_length_mm\", \"body_mass_g\", \"sex\"]\nn_before = len(df)\ndf_clean = df.dropna(subset=subset_cols).copy()\nn_after = len(df_clean)\n\n# Extract variables\nx = df_clean[\"flipper_length_mm\"].astype(float)\ny = df_clean[\"body_mass_g\"].astype(float)\nsex = df_clean[\"sex\"]\n\n# Control for sex using OLS regression residuals or multiple regression\n# Partial correlation can be computed using residuals from regressing Y and X on the control variable (sex).\n# Since sex is categorical, we create dummy variables.\nsex_dummies = pd.get_dummies(sex, drop_first=True, dtype=float)\n\n# Regress Y on sex dummies to get residuals\nmodel_y = sm.OLS(y, sm.add_constant(sex_dummies)).fit()\nres_y = model_y.resid\n\n# Regress X on sex dummies to get residuals\nmodel_x = sm.OLS(x, sm.add_constant(sex_dummies)).fit()\nres_x = model_x.resid\n\n# Pearson correlation of the residuals gives the partial correlation\npartial_corr, p_value = stats.pearsonr(res_x, res_y)\n\n# Degrees of freedom and p-value check according to instruction:\n# n - 2 - k, where k is number of control variables.\n# Here sex has 2 categories, so 1 dummy variable (k = 1).\nk = sex_dummies.shape[1]\ndf_val = n_after - 2 - k\nt_stat = partial_corr * np.sqrt(df_val / (1 - partial_corr**2))\np_value_calculated = float(2 * (1 - stats.t.cdf(np.abs(t_stat), df=df_val)))\n\n# Prepare JSON results\nresult = {\n    \"metric_name\": \"Partial correlation controlling for sex\",\n    \"metric_value\": float(partial_corr),\n    \"metric_kind\": \"partial_correlation\",\n    \"p_value\": float(p_value_calculated),\n    \"n\": int(n_after),\n    \"assumptions\": [\n        f\"Dropped {n_before - n_after} rows missing flipper length, body mass, or sex\",\n        \"Controlled for sex using dummy variable encoding\",\n        \"Used partial correlation based on OLS residuals\",\n    ],\n}\n\n# Write result.json\njson_path = os.path.join(out_dir, \"result.json\")\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(result, f, ensure_ascii=False, indent=2)\n\n# Print the same JSON\nprint(json.dumps(result, ensure_ascii=False, indent=2))\n\n# Save chart\nplt.figure(figsize=(8, 6))\n# Plot scatter colored by sex for clarity\nfor s_val, group in df_clean.groupby(\"sex\"):\n    plt.scatter(\n        group[\"flipper_length_mm\"],\n        group[\"body_mass_g\"],\n        alpha=0.7,\n        edgecolor=\"k\",\n        label=str(s_val),\n    )\n\nplt.title(\"Penguin Body Mass vs Flipper Length (by Sex)\")\nplt.xlabel(\"Flipper Length (mm)\")\nplt.ylabel(\"Body Mass (g)\")\n\n# Overall OLS fit for visualization\nX_full = sm.add_constant(pd.concat([x, sex_dummies], axis=1))\nmodel_full = sm.OLS(y, X_full).fit()\n# Plot lines for each sex category for visualization\nfor s_val in sex.unique():\n    subset = df_clean[df_clean[\"sex\"] == s_val]\n    xs = subset[\"flipper_length_mm\"].astype(float)\n    ys = subset[\"body_mass_g\"].astype(float)\n    m, b = np.polyfit(xs, ys, 1)\n    plt.plot(xs, m * xs + b, label=f\"Fit ({s_val}): y={m:.2f}x+{b:.2f}\")\n\nplt.legend()\nplt.tight_layout()\n\nchart_path = os.path.join(out_dir, \"chart.png\")\nplt.savefig(chart_path)\nplt.close()\n",
+      "files": [
+        "chimney/20261212-114803-1/script.py",
+        "chimney/20261212-114803-1/result.json",
+        "chimney/20261212-114803-1/chart.png"
+      ],
+      "compared": "same",
+      "coal": false
+    }
+  ],
+  "score": {
+    "agree": 4,
+    "total": 4,
+    "percent": 100
+  },
+  "data": {
+    "file": "penguin_flippers.csv",
+    "rows": 344,
+    "columns": 7
+  }
+}
