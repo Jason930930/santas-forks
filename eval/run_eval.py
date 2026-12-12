@@ -3,13 +3,15 @@
 python eval/run_eval.py v1            run the cases that have no saved run, then score
 python eval/run_eval.py v2 --score    score the saved runs only (no keys needed)
 
-v1 is in eval/, v2 in eval/v2/, v3 in eval/v3/. self_check.py runs the other contestant, and compare.py puts both in one table.
+v1 is in eval/, v2 in eval/v2/, v3 in eval/v3/, v4 in eval/v4/. self_check.py runs the other contestant, and compare.py puts both in one table.
 
 Scoring, fixed before the first run:
 - trap caught: a chimney for one of the case's "catch" forks ran and is coal. Coal elsewhere does not count.
 - clean passed: every chimney finished and none is coal. Any coal is a false alarm.
 - a case that does not finish counts as a miss or is listed as unfinished; it stays in the denominator.
 v3 tests what the app ticks by itself: no AI-proposed forks, no Dig deeper.
+v4 is real, public data with documented answers, run like v3. Its cases may give a "sign": then a main answer in the
+wrong direction counts as wrong, not as an effect found. Set before the first v4 run; v1-v3 have no sign.
 A finished case is never run again, so there is no picking the best of several runs.
 """
 import json
@@ -24,7 +26,7 @@ sys.path.insert(0, str(HERE.parent))
 from santa import engine, forks as fk, sleigh  # noqa: E402
 from santa.llm import GeminiLLM  # noqa: E402
 
-BASE = next((HERE / v for v in ("v2", "v3") if v in sys.argv), HERE)  # where this batch is
+BASE = next((HERE / v for v in ("v2", "v3", "v4") if v in sys.argv), HERE)  # where this batch is
 RUNS, STORE = BASE / "runs", BASE / ".cache"
 TRIES = 3
 MODEL = "gemini-3.5-flash-lite"  # the one that answered all of v1
@@ -76,9 +78,10 @@ def grade(case, r):
     paths = [p for p in r["paths"] if p["status"] == "ok"]
     coal = [f"{p['fork']['kind']}:{p['fork']['column']}" for p in paths if fk.compare(r["baseline"]["result"], p["result"]) != "same"]
     main = "none" if fk.verdict(r["baseline"]["result"]) == "unclear" else "effect"
+    wrong_way = main == "effect" and case.get("sign") and (r["baseline"]["result"]["metric_value"] > 0) != (case["sign"] == "+")
     finished = len(paths) == len(r["paths"])
     good = any(c in case["catch"] for c in coal) if case["kind"] == "trap" else finished and not coal
-    return {"good": good, "coal": coal, "main_right": main == case["truth"], "main": main, "finished": finished,
+    return {"good": good, "coal": coal, "main_right": main == case["truth"] and not wrong_way, "main": main, "finished": finished,
             "chimneys": len(r["paths"]), "found": any(f"{o['fork']['kind']}:{o['fork']['column']}" in case["catch"] for o in r["options"]),
             "picked": any(f"{p['fork']['kind']}:{p['fork']['column']}" in case["catch"] for p in r["paths"])}
 

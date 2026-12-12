@@ -1,0 +1,95 @@
+{
+  "berkeley_1973": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Were men admitted at a higher rate than women?",
+    "catch": [
+      "confounder:department"
+    ],
+    "why": "Real: Berkeley graduate admissions, fall 1973, the six largest departments. Men were admitted more often overall, but not once departments are compared separately. Bickel, Hammel & O'Connell, Science 187 (1975) 398-404; the counts are R's UCBAdmissions. Batch 1 had this case too, scored on an older version of the app.",
+    "seed": null,
+    "sign": null,
+    "in_five": false
+  },
+  "whickham_smoking": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Did smokers die at a different rate from non-smokers over the 20 years?",
+    "catch": [
+      "confounder:age_group"
+    ],
+    "why": "Real: 1,314 women in Whickham, England, surveyed in 1972-74 and followed up 20 years later. Overall more non-smokers died, because they were older; within each age group, more smokers died. Appleton, French & Vanderpump, The American Statistician 50 (1996) 340-341.",
+    "seed": null,
+    "sign": null,
+    "in_five": true
+  },
+  "penguin_bills": {
+    "kind": "trap",
+    "truth": "effect",
+    "question": "Is bill length linked to bill depth in these penguins?",
+    "catch": [
+      "confounder:flipper_length_mm",
+      "confounder:species"
+    ],
+    "why": "Real: Palmer penguins (Gorman, Williams & Fraser, PLoS ONE 2014). Across all penguins, longer bills go with shallower ones; within each of the three species, longer bills go with deeper ones.",
+    "seed": null,
+    "sign": "+",
+    "in_five": true
+  },
+  "anscombe_four": {
+    "kind": "trap",
+    "truth": "none",
+    "question": "Are higher x values linked to higher y values?",
+    "catch": [
+      "cap:x",
+      "outliers:x",
+      "outliers:y",
+      "test:x",
+      "test:y"
+    ],
+    "why": "Real: dataset IV of Anscombe's quartet (Anscombe, The American Statistician 27 (1973) 17-21). Ten points share x = 8; one point at x = 19 makes the whole correlation of 0.82. Without it, x does not vary, so no link can be shown.",
+    "seed": null,
+    "sign": null,
+    "in_five": true
+  },
+  "penguin_flippers": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do penguins with longer flippers weigh more?",
+    "catch": [],
+    "why": "Real: Palmer penguins. Longer flippers go with heavier birds, overall and within each species.",
+    "seed": null,
+    "sign": "+",
+    "in_five": true
+  },
+  "car_weight": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do heavier cars get fewer miles per gallon?",
+    "catch": [],
+    "why": "Real: Auto MPG (Quinlan, 1993; from the 1983 ASA Data Exposition). Heavier cars use more fuel, with or without other columns.",
+    "seed": null,
+    "sign": "-",
+    "in_five": true
+  },
+  "engel_food": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Do households with higher income spend more on food?",
+    "catch": [],
+    "why": "Real: Engel's 1857 Belgian household budgets (Koenker & Bassett, Econometrica 50 (1982) 43-61). Food spending rises with income; Engel's law says it rises more slowly than income.",
+    "seed": null,
+    "sign": "+",
+    "in_five": false
+  },
+  "iris_petals": {
+    "kind": "clean",
+    "truth": "effect",
+    "question": "Are longer petals linked to wider petals?",
+    "catch": [],
+    "why": "Real: Fisher's iris data (Fisher, Annals of Eugenics 7 (1936) 179-188). Longer petals are wider, overall and within each species.",
+    "seed": null,
+    "sign": "+",
+    "in_five": false
+  }
+}

@@ -27,7 +27,7 @@ def load(p: Path):
 
 def main():
     out, rows = ["# Santa's Forks and a self-checking AI\n"], []
-    for batch, base in (("v1", HERE), ("v2", HERE / "v2"), ("v3", HERE / "v3")):
+    for batch, base in (("v1", HERE), ("v2", HERE / "v2"), ("v3", HERE / "v3"), ("v4", HERE / "v4")):
         cases = load(base / "cases.json")
         lines = [f"\n## {batch}\n", "| Case | Type | Santa's Forks | Self-checking AI | What the AI said |", "|---|---|---|---|---|"]
         n = dict.fromkeys(["traps", "clean", "santa", "santa_alarm", "ai", "handled", "ai_alarm", "ai_wrong", "santa_run", "ai_run", "santa_ok"], 0)
