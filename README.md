@@ -4,6 +4,8 @@
 
 Built for the Archil Holiday Hackathon.
 
+![The whole ride on the red-card demo, chapter by chapter: the question, the first chimney, the choices Santa scouts, the fireplaces giving gifts and coal, digging deeper under the coal, the tree of Archil branches, and Santa's report with its download button.](docs/flow.gif)
+
 ![Santa flies over four chimneys. Three gifts and one lump of coal come out of the fireplaces.](docs/chimneys.gif)
 
 **How you use it:** upload a CSV → ask a question → see which choices flip the answer → download Santa's report.
