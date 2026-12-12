@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from .archil_client import ROOT, ConfigError
 
-PROMPT_VERSION = "5"
+PROMPT_VERSION = "6"
 
 RULES = """You are a careful data analyst. Write ONE complete Python 3.10 script that answers the question.
 
@@ -21,6 +21,9 @@ RULES = """You are a careful data analyst. Write ONE complete Python 3.10 script
   "metric_name": what the key number measures, in at most six words, in the question's language;
   "metric_value": the ONE signed number that decides the conclusion (a difference, slope or correlation
      where sign means direction; otherwise the value asked for), as a finite float;
+  "metric_kind": which kind of number metric_value is, one of: correlation, partial_correlation, rank_correlation,
+     slope (a regression coefficient on the model's own scale, logistic and Poisson included), difference,
+     log_ratio (the log of an odds, risk or rate ratio; never the ratio itself, whose sign means nothing), other;
   "p_value": float, or null if no test applies;
   "n": number of rows used, as an int;
   "assumptions": list of strings in the question's language, each a choice you made about the data.
@@ -119,10 +122,11 @@ def write_conclusion(llm, question: str, result: dict) -> str:
     ).strip()
 
 
-def vary(llm, profile: str, question: str, code: str, change: str, failed: tuple[str, str] | None = None) -> str:
-    """The baseline script, changed in one way."""
+def vary(llm, profile: str, question: str, code: str, change: str, failed: tuple[str, str] | None = None, kinds=None) -> str:
+    """The baseline script, changed in one way. kinds: the metric_kind values the change may report."""
+    want = f" metric_kind must be {' or '.join(sorted(kinds))}." if kinds else ""
     return write_script(
         llm, profile,
         f"{question}\n\nAnswer with the script below, changed in ONE way (this overrides the rules above on using the data as it "
         f"is): {change}.\nKeep everything else. metric_value must keep its meaning of plus and minus, and its unit unless the change itself needs "
-        f"another. p_value must be the p-value of that number.\n<baseline>\n{code}</baseline>", failed)
+        f"another. p_value must be the p-value of that number.{want}\n<baseline>\n{code}</baseline>", failed)

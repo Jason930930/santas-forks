@@ -150,7 +150,7 @@ Tests:
 - **Agreement is not correctness.** Every path can share the same flaw, and the coal can be the better answer.
 - **The count depends on the chimneys.** Two that make nearly the same change count twice, so look at which one is coal, not at the score.
 - **More chimneys, more chance of coal.** Try enough choices and one will differ by luck, above all when digging. That is why a dig is small and only one level deep.
-- **The number's unit can change.** When Gemini edits a script, a correlation sometimes becomes a slope. Gift or coal looks only at direction and significance, so do not compare those sizes.
+- **The kind of number can change.** When Gemini edits a script, it sometimes reports a slope where a correlation was asked for: 7 of 127 saved chimneys did. Each script now names the kind of number it reports. A chimney that reports the wrong kind gets one more try, and if it still does, the page says so and the sizes are not compared. Gift or coal looks only at direction and significance, which the slip does not change.
 - **p < 0.05 is a blunt line.** 0.049 and 0.051 count as different answers.
 - **The AI can be wrong.** Each chimney shows its full script so you can check it.
 - **Your data goes to Google.** Gemini gets your question, the column names, the first rows and any error messages. On the free tier, Google may use them to improve its products, so use public or anonymous data.

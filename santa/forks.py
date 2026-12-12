@@ -260,6 +260,61 @@ def second_look(llm, question: str, f: Fork, have: str) -> bool:
         return False
 
 
+# ---- what kind of number ----
+
+KINDS = {  # metric_kind: how a script describes it
+    "correlation": "a correlation coefficient (Pearson's r)",
+    "partial_correlation": "a correlation after controlling for other columns",
+    "rank_correlation": "a rank correlation (Spearman, Kendall, rank-biserial)",
+    "slope": "a regression coefficient on the model's own scale, logistic and Poisson included",
+    "difference": "a difference between two groups or two values",
+    "log_ratio": "the log of an odds, risk or rate ratio",
+    "other": "anything else",
+}
+NAMED = [  # for results saved before scripts said their kind: (kind, words in metric_name)
+    ("partial_correlation", r"partial"), ("rank_correlation", r"spearman|kendall|rank|\brho\b|biserial"),
+    ("correlation", r"correl|pearson|\br\b"), ("log_ratio", r"ratio"),
+    ("slope", r"slope|coef|regression|effect|per unit|change per"), ("difference", r"diff|gap|minus|\bmean"),
+]
+AFTER_CONTROL = {"correlation": {"partial_correlation"}, "rank_correlation": {"rank_correlation", "partial_correlation"},
+                 "slope": {"slope", "log_ratio"}, "log_ratio": {"log_ratio", "slope"}, "difference": {"difference", "slope"}}
+
+
+def kind_of(result: dict) -> str | None:
+    """The kind a script reported, or for an older result the one its name suggests. None when unknown."""
+    if result.get("metric_kind") in KINDS:
+        return result["metric_kind"]
+    name = str(result.get("metric_name", "")).lower()
+    return next((k for k, words in NAMED if re.search(words, name)), None)
+
+
+def scale(kind: str | None) -> str | None:
+    """Kinds whose sizes can be set side by side: every correlation runs from -1 to 1."""
+    return "r" if kind and kind.endswith("correlation") else kind
+
+
+def expected_kinds(fork: Fork, base_kind: str | None) -> set[str] | None:
+    """Which kinds this fork may report, given the first chimney's. None: no expectation."""
+    if base_kind in (None, "other"):
+        return None
+    if fork.prep:  # the same script on changed data
+        return {base_kind}
+    if fork.kind == "test":
+        return {"rank_correlation"}
+    if fork.kind == "model":
+        return {"slope", "log_ratio"}
+    if fork.kind == "rate":
+        return {base_kind, "slope", "log_ratio"}
+    after = AFTER_CONTROL.get(base_kind, {base_kind})
+    return after if fork.kind == "confounder" else after | {base_kind}  # an AI proposal may or may not control for something
+
+
+def wrong_kind(got: str, want: set[str]) -> str:
+    """What to tell the script's author."""
+    return (f"result.json says metric_kind {got!r}, but this change must report {' or '.join(map(repr, sorted(want)))}: "
+            + "; ".join(f"{k} is {KINDS[k]}" for k in sorted(want)) + ". Report that number, with its own p-value, and set metric_kind to match.")
+
+
 # ---- robustness ----
 
 ALPHA = 0.05
@@ -281,7 +336,7 @@ def compare(base: dict, other: dict) -> str:
         return "reversed"
     if a != b:
         return "changed"
-    if base["p_value"] is None and other["p_value"] is None:  # no test, so only the size tells two answers apart
+    if base["p_value"] is None and other["p_value"] is None and scale(kind_of(base)) == scale(kind_of(other)):  # no test: only the size tells them apart
         x, y = base["metric_value"], other["metric_value"]
         if abs(x - y) > SIZE_TOLERANCE * abs(x):
             return "changed"

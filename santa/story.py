@@ -2,7 +2,7 @@
 import re
 
 from . import forks as fk
-from .report import language, quote
+from .report import KIND_NAMES, different_kind, language, quote
 
 SOURCES = {  # file in data/: (name, where it is from)
     "redcards.csv": ("Soccer red cards", "Silberzahn et al., 2018 (CC0). One row per player and referee."),
@@ -38,6 +38,7 @@ WORDS = {
         "first_card": "First chimney", "first_why": "The data as it came", "usual": "What the others are compared with",
         "more": "Chart, conclusion and script", "how": "How it was done", "no_dig": "Nobody has dug under the coal yet. Press ⛏ Dig deeper on that chimney to look underneath.",
         "untested": "Only the first chimney was used, so there is nothing to compare this answer with.",
+        "measure": "A different measure ({kind}): compare the direction, not the size",
     },
     "zh": {
         "wish": "🎅 一個願望", "first": "🏠 第一根煙囪", "scout": "🔭 屋頂上的偵察", "down": "🎁 爬下煙囪",
@@ -65,6 +66,7 @@ WORDS = {
         "first_card": "第一根煙囪", "first_why": "資料原本的樣子", "usual": "其他煙囪都和它比較",
         "more": "圖表、結論和程式", "how": "怎麼做的", "no_dig": "還沒有人往煤炭底下挖。按那根煙囪的 ⛏ Dig deeper 就能看看底下。",
         "untested": "只用了第一根煙囪，所以這個答案沒有東西可以比較。",
+        "measure": "數字種類不同（{kind}）：只比方向，不比大小",
     },
 }
 
@@ -129,6 +131,15 @@ def difference(w: dict, main: dict, result: dict) -> str:
     was, now = w[fk.verdict(main)], w[fk.verdict(result)]
     lower = (lambda s: s[0].lower() + s[1:])
     return w["still"].format(now=lower(now)) if was == now else w["became"].format(was=lower(was), now=lower(now))
+
+
+def measure_note(w: dict, main: dict, result: dict) -> str | None:
+    """A warning when this chimney's number is another kind than the first chimney's."""
+    kind = different_kind(main, result)
+    if not kind:
+        return None
+    lang = "zh" if w is WORDS["zh"] else "en"
+    return w["measure"].format(kind=KIND_NAMES[lang][kind])
 
 
 def dataset(report: dict) -> dict | None:

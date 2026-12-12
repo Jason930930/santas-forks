@@ -90,18 +90,22 @@ def run_path(fork, client, llm, base, info, progress) -> dict:
     The other choices change the script."""
     prep = fk.prep_script(fork) if fork.prep else None
     change = fork.change or fk.control(fork.column)  # plans saved before `change` existed only had confounders
-    code, error, attempts = base["code"], None, 1
+    want = fk.expected_kinds(fork, fk.kind_of(base["result"]))
+    code, error, left, asked_kind, i = base["code"], None, 0, False, 0
     if prep is None:
         progress(fork.id, "writing")
-        code = vary(llm, info, base["question"], base["code"], change)
-        attempts += MAX_RETRIES
-    for i in range(attempts):
-        if i:
-            progress(fork.id, "fixing")
-            code = vary(llm, info, base["question"], base["code"], change, (code, error))
-        out = f"{OUT}/{datetime.now():%Y%m%d-%H%M%S}-{i + 1}"  # a reused branch keeps its earlier tries
+        code = vary(llm, info, base["question"], base["code"], change, kinds=want)
+        left = MAX_RETRIES
+    while True:
+        i += 1
+        out = f"{OUT}/{datetime.now():%Y%m%d-%H%M%S}-{i}"  # a reused branch keeps its earlier tries
         progress(fork.id, "running")
         result, error = run_script(client, out, code, base["csv_key"], prep)
+        got = result and fk.kind_of(result)
+        if got and want and got not in want and prep is None and not asked_kind:
+            # Gemini sometimes reports another kind of number, such as a slope for a partial correlation: one more try,
+            # told why. If it is still another kind, it is kept, and the page says the sizes cannot be compared.
+            asked_kind, result, error, left = True, None, fk.wrong_kind(got, want), left + 1
         if result:
             progress(fork.id, "concluding")
             result["conclusion"] = write_conclusion(llm, base["question"], result)
@@ -109,7 +113,11 @@ def run_path(fork, client, llm, base, info, progress) -> dict:
             names = ["prep.py", "input.csv"] if prep else []
             return {"status": "ok", "result": result, "code": code,
                     "files": [f"{out}/{n}" for n in (*names, "script.py", "result.json", "chart.png")]}
-    return {"status": "failed", "error": error}
+        if left == 0:
+            return {"status": "failed", "error": error}
+        left -= 1
+        progress(fork.id, "fixing")
+        code = vary(llm, info, base["question"], base["code"], change, (code, error), kinds=want)
 
 
 def done_file(run_id: str, fork_id: str):

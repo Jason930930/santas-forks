@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from .archil_client import MOUNT, PYLIB, ROOT, ArchilClient
+from .forks import KINDS
 from .llm import PROMPT_VERSION, GeminiLLM, write_conclusion, write_script
 
 MAX_RETRIES = 2
@@ -49,6 +50,8 @@ def check_result(raw: bytes) -> dict:
     def finite(v):
         return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
+    if "metric_kind" in r and r["metric_kind"] not in KINDS:  # older scripts did not write it
+        raise ValueError(f"metric_kind must be one of {sorted(KINDS)}")
     if not finite(r["metric_value"]):
         raise ValueError("metric_value must be a finite number")
     if r["p_value"] is not None and not (finite(r["p_value"]) and 0 <= r["p_value"] <= 1):

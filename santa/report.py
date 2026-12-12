@@ -41,10 +41,27 @@ def language(text: str) -> str:
     return "zh" if re.search(r"[一-鿿]", text) else "en"
 
 
-def number(result: dict) -> str:
+KIND_NAMES = {
+    "en": {"correlation": "correlation", "partial_correlation": "partial correlation", "rank_correlation": "rank correlation",
+           "slope": "slope", "difference": "difference", "log_ratio": "log ratio", "other": "another measure"},
+    "zh": {"correlation": "相關係數", "partial_correlation": "偏相關係數", "rank_correlation": "等級相關係數",
+           "slope": "斜率", "difference": "差值", "log_ratio": "對數比值", "other": "其他指標"},
+}
+
+
+def different_kind(main: dict, result: dict) -> str | None:
+    """The result's kind, if it is known and its size cannot be set beside the main answer's."""
+    a, b = fk.kind_of(main), fk.kind_of(result)
+    return b if a and b and fk.scale(a) != fk.scale(b) else None
+
+
+def number(result: dict, main: dict | None = None, lang: str = "en") -> str:
+    """With main: names the kind of number when it differs, since then the sizes cannot be compared."""
     p = result["p_value"]
     p = "" if p is None else ", p < 0.001" if p < 0.001 else f", p = {p:.3f}"
     v = result["metric_value"]
+    kind = main and different_kind(main, result)
+    p += f", {KIND_NAMES[lang][kind]}" if kind else ""
     return f"{v:+,.0f}{p}" if abs(v) >= 1000 else f"{v:+.3g}{p}"
 
 
@@ -70,7 +87,7 @@ def build(report: dict) -> dict:
         bad = sum(c["coal"] for c in kids)
         lines.append((w["deep"].format(label=p["fork"]["label"]), w["tally"].format(gifts=len(kids) - bad, coal=bad, n=len(kids))))
     if coal:
-        lines.append((w["hinges"], (w["and"]).join(f"{quote(p['fork']['label'], lang)} ({number(p['result'])})" for p in coal)))
+        lines.append((w["hinges"], (w["and"]).join(f"{quote(p['fork']['label'], lang)} ({number(p['result'], main, lang)})" for p in coal)))
     elif ok:
         lines.append((w["hinges"], w["none_hinges"]))
     found = []
@@ -78,7 +95,7 @@ def build(report: dict) -> dict:
         for c in kids:
             key = "still" if c["coal"] else "back"
             if c.get("compared_parent", "same") != "same":  # only what the extra choice changed
-                found.append(w[key].format(parent=quote(p["fork"]["label"], lang), child=quote(c["fork"]["label"], lang), value=number(c["result"])))
+                found.append(w[key].format(parent=quote(p["fork"]["label"], lang), child=quote(c["fork"]["label"], lang), value=number(c["result"], main, lang)))
     if found:
         lines.append((w["found"], " ".join(found)))
     stuck = len(report["paths"]) - len(ok)

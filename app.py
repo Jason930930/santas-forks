@@ -75,6 +75,7 @@ st.html("""<style>
 [data-testid="stSidebar"] .stButton button {justify-content:flex-start; text-align:left; padding:.35rem .75rem;}
 [data-testid="stSidebar"] .stButton button :is(div, p) {text-align:left; justify-content:flex-start; line-height:1.4;}
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.5rem;}
+.tag.measure {color:#c9b6f0; font-style:italic;}
 .say {color:#e6edf6; font-size:.95rem; margin:.3rem 0;}
 </style>""")
 
@@ -115,10 +116,12 @@ def first_chimney(base, w):
 def chimney(report, title, why, result, coal, compared, path_id, code, w, fork=None, parent=None):
     """compared, parent: lines on how this answer compares with the first chimney's, and with the one above."""
     fork = fork or {}
+    note = story.measure_note(w, report["baseline"]["result"], result)
     badge = f'<em class="ai">{w["ai"]}</em> ' if fork.get("kind") == "ai" else ""
     st.html(f'<div class="card"><h4>{escape(title)}</h4><p>{badge}{escape(why)}</p></div>')
     name = escape(result["metric_name"])
     below = "".join(f'<p class="tag{" coal" if coal and i == 0 else ""}">{escape(line)}</p>' for i, line in enumerate([compared, parent]) if line)
+    below += f'<p class="tag measure">{escape(note)}</p>' if note else ""
     st.html(f'<p class="ans">{w[fk.verdict(result)]}</p><p class="num">{number_text(result["metric_value"])}</p>'
             f'<p class="name" title="{name}">{name}</p><p class="name">{p_text(result["p_value"])} · {result["n"]:,} {w["rows"]}</p>{below}')
     with st.expander(w["more"]):
