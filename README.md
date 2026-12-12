@@ -6,6 +6,16 @@ Built for the Archil Holiday Hackathon.
 
 ![Santa flies over four chimneys. Three gifts and one lump of coal come out of the fireplaces.](docs/chimneys.gif)
 
+**How you use it:** upload a CSV → ask a question → see which choices flip the answer → download Santa's report.
+
+The six saved demos open without any keys (Python 3.12, Windows):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\streamlit run app.py
+```
+
 Santa is the analyst, and each choice is a chimney:
 
 - 🎁 **Gift:** this path reaches the same answer as the first one, which takes the data as it came.
