@@ -16,10 +16,6 @@ import sys
 import wave
 from pathlib import Path
 
-from dotenv import load_dotenv
-from google import genai
-from google.genai import errors
-
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "voiceover"
 MODEL = "gemini-3.8-flash-tts"
@@ -78,7 +74,7 @@ def join(paths: list[Path], out: Path) -> None:
                 all_.writeframes(w.readframes(w.getnframes()))
 
 
-def limits(e: errors.APIError) -> str:
+def limits(e) -> str:
     """Which quota ran out and how long Google says to wait, when a 429 says so."""
     body = e.details if isinstance(e.details, dict) else {}
     details = body.get("error", body).get("details") or []
@@ -93,6 +89,10 @@ def main() -> None:
     p.add_argument("--samples", action="store_true", help=f"only section 1, in {', '.join(SAMPLES)}")
     p.add_argument("--only", type=int, nargs="+", metavar="N", help="only these section numbers")
     args = p.parse_args()
+
+    from dotenv import load_dotenv  # here, so make_video.py can import the rest without them
+    from google import genai
+    from google.genai import errors
 
     load_dotenv(ROOT / ".env")
     if not os.getenv("GEMINI_API_KEY"):

@@ -2,6 +2,10 @@
 
 Target length: about 2 minutes 55 seconds. Say the English aloud; the Chinese is for you.
 
+## 自動版
+
+`scripts/make_video.py` 會用錄影模式照這份腳本操作 app，錄下真實畫面，配上 `scripts/make_voiceover.py` 做的 Gemini 旁白，輸出 `video/santas_forks_demo.mp4` 和英文字幕 `.srt`。第 7 段的表格是 README 用 GitHub 排版後的畫面。需要 Playwright、Microsoft Edge、ffmpeg 和 gh；影片和音檔不進 git。改了腳本台詞，就先重做旁白，再重做影片。
+
 ## 錄影前準備
 
 1. 在 PowerShell 執行下面兩行，打開 http://localhost:8501。第一行是錄影模式：只顯示 8 個存好的 demo，而且 Scout、Send、Dig deeper 都按不下去，不會誤觸
