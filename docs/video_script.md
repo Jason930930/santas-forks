@@ -108,7 +108,7 @@ Replace the two links and @TEAMMATE, then post. It fits X's 280 characters with 
 
 ## YouTube description
 
-Replace LINK, then paste. About 400 words, under the 1,000 limit. The chapter times fit the versions with the opening animation (v2, v3).
+Replace LINK, then paste. The long version is about 400 words (2,172 characters); for a 1,000-character limit use the short version below. The chapter times fit the versions with the opening animation (v2, v3).
 
 > Santa's Forks 🎅 — check where an AI's data analysis could have gone another way.
 >
@@ -137,4 +137,24 @@ Replace LINK, then paste. About 400 words, under the 1,000 limit. The chapter ti
 >
 > Narration: Gemini TTS. Opening and closing animation generated with Google Flow. The app screens are real recordings.
 >
+> #ArchilHolidayHack
+
+### Short version (875 characters, under 1,000)
+
+> Santa's Forks 🎅 checks where an AI's data analysis could have gone another way. It runs the first analysis, then tries each other reasonable choice on its own @archildata branch. Same answer: a gift 🎁. Changed: coal 🪨, a place to look before you trust the answer.
+>
+> The red-card example is a demo of analysis methods, not a claim about referees. In "Many Analysts, One Data Set", 29 teams got the same data and question; 20 found a link, 9 did not.
+>
+> 0:00 The wish
+> 0:24 The first chimney
+> 0:48 Down the chimneys
+> 1:11 Digging deeper
+> 1:33 Why Archil
+> 1:54 When an answer holds
+> 2:11 Does it work?
+> 2:38 Santa's report
+>
+> Code: LINK
+> Source: Silberzahn et al. (2018), Advances in Methods and Practices in Psychological Science 1(3), 337–356. https://doi.org/10.1177/2515245917747646
+> Narration: Gemini TTS. Intro and outro: Google Flow. App screens are real recordings.
 > #ArchilHolidayHack
