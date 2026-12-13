@@ -2,7 +2,7 @@
 
 **An AI data analyst makes small choices for you, like whether to drop outliers, and one of them can change the answer. Santa's Forks tries each choice and shows you which ones matter.**
 
-Built for the Archil Holiday Hackathon.
+Built for the Archil Holiday Hackathon. **[▶ Watch the 3-minute demo](https://youtu.be/7_JWNyqUn6I)**
 
 ![The whole ride on the red-card demo, chapter by chapter: the question, the first chimney, the choices Santa scouts, the fireplaces giving gifts and coal, digging deeper under the coal, the tree of Archil branches, and Santa's report with its download button.](docs/flow.gif)
 

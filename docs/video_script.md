@@ -102,13 +102,13 @@ Replace the two links and @TEAMMATE, then post. It fits X's 280 characters with 
 >
 > Santa's Forks 🎅 tries each choice on its own @archildata branch. Same answer 🎁 Changed 🪨
 >
-> Video: LINK
-> Code: LINK
+> Video: https://youtu.be/7_JWNyqUn6I
+> Code: https://github.com/Jason930930/santas-forks
 > @TEAMMATE #ArchilHolidayHack
 
 ## YouTube description
 
-Replace LINK, then paste. The long version is about 400 words (2,172 characters); for a 1,000-character limit use the short version below. The chapter times fit the versions with the opening animation (v2, v3).
+Paste as is. The long version is about 400 words (2,172 characters); for a 1,000-character limit use the short version below. The chapter times fit the versions with the opening animation (v2, v3).
 
 > Santa's Forks 🎅 — check where an AI's data analysis could have gone another way.
 >
@@ -129,7 +129,7 @@ Replace LINK, then paste. The long version is about 400 words (2,172 characters)
 > 2:11 Does it work?
 > 2:38 Santa's report
 >
-> Code: LINK
+> Code: https://github.com/Jason930930/santas-forks
 >
 > Data and source:
 > Silberzahn, R., Uhlmann, E. L., Martin, D. P., et al. (2018). Many Analysts, One Data Set: Making Transparent How Variations in Analytic Choices Affect Results. Advances in Methods and Practices in Psychological Science, 1(3), 337–356. https://doi.org/10.1177/2515245917747646 (data CC0, https://osf.io/gvm2z/)
@@ -154,7 +154,7 @@ Replace LINK, then paste. The long version is about 400 words (2,172 characters)
 > 2:11 Does it work?
 > 2:38 Santa's report
 >
-> Code: LINK
+> Code: https://github.com/Jason930930/santas-forks
 > Source: Silberzahn et al. (2018), Advances in Methods and Practices in Psychological Science 1(3), 337–356. https://doi.org/10.1177/2515245917747646
 > Narration: Gemini TTS. Intro and outro: Google Flow. App screens are real recordings.
 > #ArchilHolidayHack
