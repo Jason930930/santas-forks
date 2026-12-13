@@ -1,6 +1,11 @@
 """Record the demo video: the real app in recording mode, the Gemini voiceover and English captions.
 
     python scripts/make_video.py        # writes video/santas_forks_demo.mp4 and video/santas_forks_demo.srt
+    python scripts/make_video.py --intro a.mp4 --outro b.mp4 --shorten 5:2 7:2 --name santas_forks_demo_v2
+
+--intro plays before section 1 and crossfades into it; --outro fades in over the quiet end of section 8, so it adds
+no time. --shorten takes seconds off the quiet end of a section, to make room for the intro. The clips' own sound
+is left out: only the narration is heard.
 
 Needs the eight WAVs from scripts/make_voiceover.py, Playwright (pip install playwright) with Microsoft Edge,
 ffmpeg with libx264 (on PATH, or FFMPEG=path), and gh, which renders the README section with GitHub's Markdown API.
@@ -9,6 +14,7 @@ of the real page; a pointer and gold outlines are drawn on top to show where to 
 Each section takes exactly its slot in docs/video_script.md; the narration starts at the start of its slot.
 """
 
+import argparse
 import os
 import re
 import shutil
@@ -273,7 +279,7 @@ def narration(parts, starts, end):
     return out
 
 
-def captions(parts, starts, lengths) -> str:
+def captions(parts, starts, lengths, shift=0.0) -> str:
     """Sentence by sentence, timed by where each falls in its section's narration."""
     stamp = lambda t: f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{round(t % 1 * 1000) % 1000:03d}"
     out, n = [], 0
@@ -291,19 +297,64 @@ def captions(parts, starts, lengths) -> str:
             begin = text.index(c, pos)
             pos = begin + len(c)
             n += 1
-            a, b = start + length * begin / len(text), start + length * pos / len(text)
+            a, b = shift + start + length * begin / len(text), shift + start + length * pos / len(text)
             out.append(f"{n}\n{stamp(a)} --> {stamp(b)}\n" + "\n".join(textwrap.wrap(c, 42)) + "\n")
     return "\n".join(out)
 
 
+XFADE = 0.5  # seconds the intro and the app crossfade
+
+
+def finish(ffmpeg, body, out, end, intro=None, outro=None):
+    """Put the intro before the recording and the outro over its quiet end, both scaled to 1920x1080 and silent."""
+    fit = "scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30"
+    inputs, chains, video = ["-i", str(body)], ["[0:v]format=yuv420p,setsar=1[b0]"], "b0"
+    shift = 0.0
+    if outro:
+        length = min(4.0, seconds_of(ffmpeg, outro))
+        at = end - length
+        inputs += ["-i", str(outro)]
+        chains.append(f"[{len(inputs) // 2 - 1}:v]trim=0:{length},setpts=PTS-STARTPTS+{at}/TB,{fit},format=yuva420p,"
+                      f"fade=in:st={at}:d=0.6:alpha=1[o]")
+        chains.append(f"[{video}][o]overlay=eof_action=pass[b1]")
+        video = "b1"
+    if intro:
+        length = min(4.0 + XFADE, seconds_of(ffmpeg, intro))
+        shift = length - XFADE
+        inputs += ["-i", str(intro)]
+        chains.append(f"[{len(inputs) // 2 - 1}:v]trim=0:{length},setpts=PTS-STARTPTS,{fit},format=yuv420p,settb=1/{FPS}[i]")
+        chains.append(f"[{video}]fps={FPS},settb=1/{FPS}[bb]")  # xfade wants both on the same clock
+        chains.append(f"[i][bb]xfade=transition=fade:duration={XFADE}:offset={shift}[b2]")
+        video = "b2"
+    delay = round(shift * 1000)
+    chains.append(f"[0:a]adelay={delay}:all=1[a]")
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chains), "-map", f"[{video}]",
+                    "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    "-b:a", "160k", "-movflags", "+faststart", str(out)], check=True)
+    return shift
+
+
+def seconds_of(ffmpeg, path) -> float:
+    info = subprocess.run([ffmpeg, "-hide_banner", "-i", str(path)], capture_output=True, text=True).stderr
+    h, m, sec = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info).groups()
+    return int(h) * 3600 + int(m) * 60 + float(sec)
+
+
 def main():
-    parts = sections()
+    ap = argparse.ArgumentParser(description="Record the demo video.")
+    ap.add_argument("--intro", type=Path)
+    ap.add_argument("--outro", type=Path)
+    ap.add_argument("--shorten", nargs="+", default=[], metavar="SECTION:SECONDS")
+    ap.add_argument("--name", default="santas_forks_demo")
+    args = ap.parse_args()
+    cut = {int(a.split(":")[0]): float(a.split(":")[1]) for a in args.shorten}
+    parts = [(name, slot - cut.get(i, 0), text) for i, (name, slot, text) in enumerate(sections(), 1)]
     lengths = [seconds(VOICE / f"{name}.wav") for name, _, _ in parts]
     starts = [sum(slot for _, slot, _ in parts[:i]) for i in range(len(parts))]
     end = starts[-1] + parts[-1][1]
     for (name, slot, _), length in zip(parts, lengths):
-        if length > slot:
-            sys.exit(f"{name}.wav is longer than its slot: cut a line marked 可刪 and make it again")
+        if length > slot - 1:
+            sys.exit(f"{name}.wav leaves under a second of its slot: cut a line marked 可刪, or shorten less")
     VIDEO.mkdir(exist_ok=True)
 
     def turn(i):
@@ -317,7 +368,8 @@ def main():
     ffmpeg = os.getenv("FFMPEG") or shutil.which("ffmpeg") or sys.exit("ffmpeg not found: put it on PATH or set FFMPEG")
     audio = narration(parts, starts, end)
     readme = readme_page()
-    out = VIDEO / "santas_forks_demo.mp4"
+    final = VIDEO / f"{args.name}.mp4"
+    out = VIDEO / f"{args.name}_app.mp4" if args.intro or args.outro else final
     enc = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-",
                             "-i", str(audio), "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)],
@@ -490,10 +542,14 @@ def main():
         enc.wait()
         app.terminate()
         app.wait(timeout=30)
-    (VIDEO / "santas_forks_demo.srt").write_text(captions(parts, starts, lengths), "utf-8")
+    shift = 0.0
+    if out != final:
+        shift = finish(ffmpeg, out, final, end, args.intro, args.outro)
+        out.unlink()
+    (VIDEO / f"{args.name}.srt").write_text(captions(parts, starts, lengths, shift), "utf-8")
     for line in f.late:
         print("late:", line)
-    print(f"{out.relative_to(ROOT)}: {f.n / FPS:.1f} s, {f.n} frames, {out.stat().st_size / 1e6:.1f} MB")
+    print(f"{final.relative_to(ROOT)}: {seconds_of(ffmpeg, final):.1f} s, {final.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
