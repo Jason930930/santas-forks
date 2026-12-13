@@ -105,3 +105,36 @@ Replace the two links and @TEAMMATE, then post. It fits X's 280 characters with 
 > Video: LINK
 > Code: LINK
 > @TEAMMATE #ArchilHolidayHack
+
+## YouTube description
+
+Replace LINK, then paste. About 400 words, under the 1,000 limit. The chapter times fit the versions with the opening animation (v2, v3).
+
+> Santa's Forks 🎅 — check where an AI's data analysis could have gone another way.
+>
+> When you ask an AI to analyze a dataset, it quietly makes choices: which rows to keep, which variables to control for, how to measure the outcome. Each choice can change the answer, and you usually see only one path. Santa's Forks runs the first analysis, then lists the other reasonable choices a careful analyst could make and tries each one on its own branch. Same answer: a gift 🎁. Changed answer: a lump of coal 🪨. Coal is not the right answer; it tells you where to look before you trust one.
+>
+> How it works: every extra choice runs in its own copy-on-write branch of an @archildata disk, with its own code and results, so paths run side by side without touching each other. Digging deeper grows branches from a branch.
+>
+> The example: this is a demo of analysis methods. It draws no conclusions about referees or players. In "Many Analysts, One Data Set", 29 research teams got the same soccer data and the same question, about red cards and players' skin tone ratings. 20 found a link and 9 found no clear one. Santa's Forks shows how one analysis choice (comparing within the same league) is enough to move between those two answers, and one more brings the link back.
+>
+> In our tests: across 15 planted traps, four in real published data, with rules fixed before running, Santa's Forks warned about the deciding choice in 14 with no false alarms. The same AI checking its own work warned about 9.
+>
+> 0:00 The wish
+> 0:24 The first chimney
+> 0:48 Down the chimneys
+> 1:11 Digging deeper
+> 1:33 Why Archil
+> 1:54 When an answer holds
+> 2:11 Does it work?
+> 2:38 Santa's report
+>
+> Code: LINK
+>
+> Data and source:
+> Silberzahn, R., Uhlmann, E. L., Martin, D. P., et al. (2018). Many Analysts, One Data Set: Making Transparent How Variations in Analytic Choices Affect Results. Advances in Methods and Practices in Psychological Science, 1(3), 337–356. https://doi.org/10.1177/2515245917747646 (data CC0, https://osf.io/gvm2z/)
+> Mortgage example: HMDA 2025 public data, CFPB.
+>
+> Narration: Gemini TTS. Opening and closing animation generated with Google Flow. The app screens are real recordings.
+>
+> #ArchilHolidayHack
