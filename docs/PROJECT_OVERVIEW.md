@@ -174,7 +174,7 @@ cd D:\santas-forks; .venv\Scripts\streamlit run app.py   # 開啟 http://localho
 - [x] 八個存好的 demo，以紅牌題開場，包括 SBA 小企業貸款和 HMDA 房貸兩題金融資料
 - [x] 更多種分岔、AI 額外提議、往下挖（Dig deeper）
 - [x] 四批答案已知的測試（第四批全部是真實資料），加上 AI 對照組
-- [x] README、影片腳本（約 2 分 50 秒）、X 貼文草稿
+- [x] README、影片腳本（約 2 分 55 秒）、X 貼文草稿
 - [x] 程式全部存在本機 git
 
 **待辦（依順序）**

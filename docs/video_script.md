@@ -1,6 +1,6 @@
 # Santa's Forks: video script
 
-Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is for you.
+Target length: about 2 minutes 55 seconds. Say the English aloud; the Chinese is for you.
 
 ## 錄影前準備
 
@@ -13,12 +13,12 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
    錄完要恢復平常模式，先執行 `Remove-Item Env:DEMO_ONLY` 再重開
 2. 瀏覽器按 F11 全螢幕，用 1920×1080 錄，每一章剛好約一個畫面
-3. 換章節時**點上方的章節列**（1. The wish … 7. Santa's report），畫面會直接跳到那一章，不用慢慢捲
+3. 換章節時**點上方的章節列**（1. The wish … 7. Santa's report），畫面會直接跳到那一章，不用慢慢捲。房貸 demo 只有 6 章，因為沒有往下挖
    想錄 Santa 卡在煙囪的等待動畫，就按左邊「🔧 Tools」下的 **Preview the wait**（約 20 秒，不會呼叫 Gemini；畫面會標明是加速預覽，請保留這行）
 4. 不要錄到 `.env`、終端機或 API key 的頁面
 5. 先練一次計時，超過 3 分鐘就刪掉標了「可刪」的句子
 
-## 1. The problem (0:00–0:24)
+## 1. The problem (0:00–0:21)
 
 **畫面：** 第 1 章「🎅 The wish」，停在左邊「⭐ Start here」的足球紅牌（打開就是它）最上方。說到 twenty 和 nine 時，指問題卡片最後一行「20 found a link; 9 found no clear one」。
 
@@ -26,7 +26,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 中文：29 組研究團隊拿到同一份足球資料、同一個問題：裁判是不是比較容易給深膚色球員紅牌？20 組說有關聯，9 組說看不出來。資料一樣。所以當 AI 給你一個很有自信的答案，你拿到的是哪一組的？
 
-## 2. The first chimney and the rooftops (0:24–0:48)
+## 2. The first chimney and the rooftops (0:21–0:45)
 
 **畫面：** 點第 2 章「🏠 The first chimney」，指 +0.243。說到「from the roof」時點第 3 章「🔭 Scouting the rooftops」，再指「✨ AI-proposed」標籤。
 
@@ -34,7 +34,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 中文：這是 Santa's Forks。聖誕老公公是分析師，分析中的每個選擇是一根煙囪。第一根說：有關聯。只想快點要答案的人會停在這裡。但從屋頂上，聖誕老公公看到另外 8 個謹慎的分析師也可能做的選擇，其中 2 個是 AI 自己提議的。
 
-## 3. Down the chimneys (0:48–1:10)
+## 3. Down the chimneys (0:45–1:08)
 
 **畫面：** 點第 4 章「🎁 Down the chimneys」，馬上按 **↻ Replay**（約 7 秒）。接著依序指 Control for position、Control for physical traits、Control for league。
 
@@ -42,7 +42,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 中文：所以他爬下去。答案跟第一根一樣就拿到禮物，變了就拿到煤炭。比同位置的球員，還是有關聯。AI 提議的體型，還是有。但比同一個聯賽的，關聯就不明顯了。煤炭。
 
-## 4. Dig deeper (1:10–1:34)
+## 4. Dig deeper (1:08–1:30)
 
 **畫面：** 點第 5 章「⛏ Digging deeper」，按這一區的 **↻ Replay**。說到 gift 時指最右邊的禮物。
 
@@ -50,7 +50,7 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 中文：所以我們往下挖。聖誕老公公從煤炭出發，再加一個選擇。加位置？還是煤炭。算紅牌張數？還是煤炭。把出賽場數算進去，關聯又回來了。所以煤炭不是答案，它告訴我們該看哪裡。
 
-## 5. Why Archil (1:34–2:02)
+## 5. Why Archil (1:30–1:53)
 
 **畫面：** 點第 6 章「🛷 The sleigh route」，滑鼠從 checkpoint 沿著虛線移到各個 branch，再移到 Control for league 底下的三個分支。
 
@@ -60,34 +60,44 @@ Target length: about 2 minutes 50 seconds. Say the English aloud; the Chinese is
 
 可刪：*with its own code and results*
 
-## 6. Does it work? (2:02–2:36)
+## 6. When an answer holds (1:53–2:10)
+
+**畫面：** 點左邊「📚 More stories」的 **Mortgages: income and denials**，停在第 1 章，指最後一行「18.6% … were denied, against 4.7%」。說到 five gifts 時點第 4 章「🎁 Down the chimneys」，再指 Control for debt_to_income 的 -0.00121（第一根是 -0.00507）。
+
+> It also shows you when an answer holds. Do mortgage applicants with higher incomes get denied less often? Five other choices, five gifts. Controlling for debt-to-income shrinks the number to about a quarter, but the direction stays.
+
+中文：答案站得住腳的時候，它也會告訴你。收入較高的房貸申請人，比較少被拒絕嗎？另外 5 個選擇，5 個禮物。控制負債收入比之後，數字縮到約四分之一，但方向不變。
+
+注意：不要說「收入的效果其實是負債比」，這份資料證明不了。這個 demo 只有 6 章：第 5 章是 The sleigh route，第 6 章是 Santa's report。
+
+## 7. Does it work? (2:10–2:39)
 
 **畫面：** 切到 GitHub README 的「Does it work?」表格，指 Batch 4、3、2 的第一欄。
 
-> Does it work? In our last three test batches, we hid fifteen traps, four of them in real, published data, and froze the rules first. Santa's Forks warned about the right choice in fourteen, with no false alarms. The same AI, checking its own work, warned about nine. To be fair, it got four more right. It just didn't warn you that the answer hung on a choice.
+> Does it work? Our last three test batches had fifteen traps, four of them in real, published data, and we froze the rules before running. Santa's Forks warned about the right choice in fourteen, with no false alarms. The same AI, checking its own work, warned about nine. To be fair, it got four more right. It just didn't warn you that the answer hung on a choice.
 
-中文：有用嗎？最近三批測試，我們先定好規則，藏了 15 個陷阱，其中 4 個在真實、已發表的資料裡。Santa's Forks 有 14 個指出了正確的選擇，沒有誤報。同一個 AI 自我檢查，警告了 9 個。公平地說，它另外 4 題也答對，只是沒警告你答案取決於某個選擇。
+中文：有用嗎？最近三批測試共有 15 個陷阱，其中 4 個在真實、已發表的資料裡，而且規則在開跑前就定好了。Santa's Forks 有 14 個指出了正確的選擇，沒有誤報。同一個 AI 自我檢查，警告了 9 個。公平地說，它另外 4 題也答對，只是沒警告你答案取決於某個選擇。
 
-可刪：*and froze the rules first*
+可刪：*and we froze the rules before running*
 
 注意：最新兩批都只差一題（4 比 3、5 比 4），不要說成「遠勝」。第四批資料很有名，Gemini 可能看過。
 
-## 7. Close (2:36–2:50)
+## 8. Close (2:39–2:55)
 
-**畫面：** 回到 app，點第 7 章「🎄 Santa's report」，停在粗體的那一句總結。
+**畫面：** 回到 app，點左邊「⭐ Start here」的 **Red cards: yes or no**，再點第 7 章「🎄 Santa's report」，停在粗體的那一句總結。說到 as a report 時按 **⬇ Download report (.md)**。
 
-> Santa's Forks won't tell you which answer is right. It tells you where to look before you trust one. Check your coal. Merry Christmas!
+> Santa's Forks won't tell you which answer is right. It tells you where to look before you trust one, and hands you the whole route as a report. Check your coal. Merry Christmas!
 
-中文：Santa's Forks 不會告訴你哪個答案才對，它告訴你相信答案之前該看哪裡。檢查你的煤炭，聖誕快樂！
+中文：Santa's Forks 不會告訴你哪個答案才對，它告訴你相信答案之前該看哪裡，再把整趟路線整理成一份報告給你。檢查你的煤炭，聖誕快樂！
 
 ## X post
 
-Replace the two links, then post.
+Replace the two links and @TEAMMATE, then post. It fits X's 280 characters with a handle of up to 15.
 
-> 29 research teams got the same data. 20 said yes, 9 said unclear. Which one is your AI?
+> 29 research teams got the same data. 20 found a link, 9 didn't. Which one is your AI?
 >
-> Santa's Forks 🎅 sends your question down every chimney, each its own @archildata branch. Same answer? 🎁 Changed? 🪨
+> Santa's Forks 🎅 tries each choice on its own @archildata branch. Same answer 🎁 Changed 🪨
 >
 > Video: LINK
 > Code: LINK
-> #ArchilHolidayHack
+> @TEAMMATE #ArchilHolidayHack
