@@ -5,7 +5,8 @@
 
 --intro plays before section 1 and crossfades into it; --outro fades in over the quiet end of section 8, so it adds
 no time. --shorten takes seconds off the quiet end of a section, to make room for the intro. The clips' own sound
-is left out: only the narration is heard.
+is left out unless you add --sound: then the intro's sound fades out before the narration starts, the outro's
+comes in after it ends, and the mix is brought to about -16 LUFS with the voice on top.
 
 Needs the eight WAVs from scripts/make_voiceover.py, Playwright (pip install playwright) with Microsoft Edge,
 ffmpeg with libx264 (on PATH, or FFMPEG=path), and gh, which renders the README section with GitHub's Markdown API.
@@ -334,6 +335,19 @@ def finish(ffmpeg, body, out, end, intro=None, outro=None):
     return shift
 
 
+def add_sound(ffmpeg, video, out, intro, outro, narration_at, outro_at):
+    """Keep the picture; mix the clips' own sound around the narration, never under it."""
+    stereo = "aformat=sample_rates=48000:channel_layouts=stereo"
+    start = max(0.0, narration_at - 0.8)
+    chains = [f"[0:a]{stereo}[n]",
+              f"[1:a]{stereo},atrim=0:{narration_at},asetpts=PTS-STARTPTS,afade=t=out:st={start}:d=0.8[i]",
+              f"[2:a]{stereo},volume=4dB,afade=t=in:st=0:d=0.6,adelay={round(outro_at * 1000)}:all=1[o]",
+              "[n][i][o]amix=inputs=3:normalize=0:duration=first,volume=3.5dB,alimiter=limit=0.84:level=false[a]"]
+    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(video), "-i", str(intro), "-i", str(outro),
+                    "-filter_complex", ";".join(chains), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
+                    "-b:a", "192k", "-movflags", "+faststart", str(out)], check=True)
+
+
 def seconds_of(ffmpeg, path) -> float:
     info = subprocess.run([ffmpeg, "-hide_banner", "-i", str(path)], capture_output=True, text=True).stderr
     h, m, sec = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info).groups()
@@ -345,6 +359,7 @@ def main():
     ap.add_argument("--intro", type=Path)
     ap.add_argument("--outro", type=Path)
     ap.add_argument("--shorten", nargs="+", default=[], metavar="SECTION:SECONDS")
+    ap.add_argument("--sound", action="store_true", help="keep the intro's and outro's own sound")
     ap.add_argument("--name", default="santas_forks_demo")
     args = ap.parse_args()
     cut = {int(a.split(":")[0]): float(a.split(":")[1]) for a in args.shorten}
@@ -546,6 +561,11 @@ def main():
     if out != final:
         shift = finish(ffmpeg, out, final, end, args.intro, args.outro)
         out.unlink()
+        if args.sound and args.intro and args.outro:
+            silent = final.with_name(final.stem + "_silent.mp4")
+            final.replace(silent)
+            add_sound(ffmpeg, silent, final, args.intro, args.outro, shift, shift + end - min(4.0, seconds_of(ffmpeg, args.outro)))
+            silent.unlink()
     (VIDEO / f"{args.name}.srt").write_text(captions(parts, starts, lengths, shift), "utf-8")
     for line in f.late:
         print("late:", line)
